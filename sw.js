@@ -1,9 +1,9 @@
 /* Studio Task Hub — Service Worker
    Strategi "network first": selalu ambil versi terbaru kalau online,
    pakai salinan tersimpan kalau sedang offline. */
-const CACHE = 'studio-task-hub-v68';
+const CACHE = 'studio-task-hub-v69';
 const CORE = [
-  './', './index.html', './styles.css?v=65', './config.js?v=65', './i18n.js?v=65', './app.js?v=65', './brief.js?v=65', './workflow2.js?v=65', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=67', './config.js?v=67', './i18n.js?v=67', './app.js?v=67', './brief.js?v=67', './workflow2.js?v=67', './chat.js?v=67', './manifest.webmanifest',
   './icons/icon-192.png?v=22', './icons/icon-512.png?v=22',
 ];
 
@@ -38,10 +38,12 @@ self.addEventListener('fetch', (e) => {
 // Ketuk notifikasi pengingat → buka / fokus aplikasi
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const data = e.notification.data || {};
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => c.url.includes(self.registration.scope));
-      return open ? open.focus() : self.clients.openWindow('./index.html');
+      if (open) { open.postMessage({ type: 'notif-open', data }); return open.focus(); }
+      return self.clients.openWindow('./index.html' + (data.card ? '#card=' + encodeURIComponent(data.card) : data.chat ? '#chat' : ''));
     })
   );
 });

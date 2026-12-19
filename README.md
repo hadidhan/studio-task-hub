@@ -69,6 +69,16 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v67
+- Popup kartu jadi 3 kolom: ringkasan | Brief · Revisi · File | **💬 Diskusi & 🕑 Riwayat** (panel kanan, selalu terlihat). Komentar dari anggota lain muncul otomatis.
+- **Slot Referensi & file** langsung di Brief. **Tempel (Ctrl+V)** gambar/file di mana saja di kartu → langsung diunggah ke kartu.
+- Tab File: tampilan **daftar / grid** (thumbnail besar).
+- Revisi: Enter = baris baru (tampil apa adanya), **@nama** atau tombol @PIC/pengerja → notifikasi lonceng & perangkat. Revisi bisa **dikonfirmasi selesai** oleh PIC, pengerja, pembuat revisi, atau admin; pembuat revisi dapat notifikasi.
+- Workflow: kartu bergaris & bernuansa **warna market**, kolom market dengan pita warna di atas. Kontras tema gelap/terang dinaikkan.
+- **💬 Chat tim** di pojok kanan bawah (cadangan saat WA/Discord bermasalah). Notifikasinya hanya di chat (lencana + notifikasi perangkat), tidak di lonceng. Tidak perlu ubah Apps Script.
+- Notifikasi perangkat: data tetap ditarik saat jendela tidak aktif (tiap ±2 menit) sehingga notifikasi muncul di Windows/HP selama aplikasi terbuka. Tombol **Tes notifikasi perangkat** di Pengaturan. Klik notifikasi membuka kartu/chat.
+- Animasi: popup, pindah tab, kartu (hover/klik), tombol.
+
 ### v65
 - **Repeat order**: tombol 🔁 di kartu (antrian/dikerjakan/selesai) membuat order baru untuk client yang sama. Pilih yang dibawa: gambar referensi, file lain, kanvas Milanote (disalin), spesifikasi, catatan, PIC & pengerja. File hanya **ditautkan** (tanpa unggah ulang).
 - Riwayat order client di panel kiri kartu (#1, #2, …, bisa diklik) dan lencana #N di daftar kartu.

@@ -626,6 +626,7 @@ function isUserBusy() {
 
 function safeRenderAfterSync() {
   if (!currentUser) return;
+  try { checkMentions(); if (window.chatCheck) window.chatCheck(); } catch (e) {}
   if (isUserBusy()) {
     needsRender = true;
     return;
@@ -3934,8 +3935,11 @@ function wfWireComments(card) {
   if (!list || !input || !send) return;
   cmtFileCard = card;
   const fmt = (t) => new Date(t).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  let lastN = -1;
   const draw = () => {
     const items = wfCommentsOf(card.id);
+    if (!list.isConnected) return;
+    const grew = items.length !== lastN; lastN = items.length;
     list.innerHTML = items.length ? items.map((m) => `
       <div class="wf-cmt ${m.by === currentUser.id ? 'mine' : ''}">
         <div class="wf-cmt-head"><strong>${escapeHTML(wfPersonName(m.by) || m.by)}</strong><span>${fmt(m.at)}</span>
@@ -3945,8 +3949,9 @@ function wfWireComments(card) {
       appState.wfComments = appState.wfComments.filter((m) => m.id !== b.dataset.id);
       syncToCloudIfConfigured(); draw(); renderWorkflow();
     }));
-    list.scrollTop = list.scrollHeight;
+    if (grew) list.scrollTop = list.scrollHeight;
   };
+  list._redraw = draw;
   const post = () => {
     const text = input.value.trim();
     if (!text) return;
@@ -4094,16 +4099,26 @@ function mentionStoreLoad() {
 }
 function mentionStoreSave(s) { localStorage.setItem(MENTION_STORE_KEY + '_' + currentUser.id, JSON.stringify(s)); }
 
+/** isi lonceng: disebut di komentar kartu, disebut di revisi, revisimu ditandai selesai (chat tidak masuk sini) */
 function mentionsForMe() {
-  return (appState.wfComments || [])
-    .filter((m) => m.by !== currentUser.id && Array.isArray(m.mentions) && m.mentions.includes(currentUser.id))
-    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  const me = currentUser.id, out = [];
+  (appState.wfComments || []).forEach((m) => {
+    if (m.cardId === CHAT_CARD || m.by === me || !Array.isArray(m.mentions) || !m.mentions.includes(me)) return;
+    out.push({ ...m, kind: 'cmt' });
+  });
+  (appState.wfCards || []).forEach((c) => (c.revisions || []).forEach((r) => {
+    if (r.by !== me && Array.isArray(r.mentions) && r.mentions.includes(me)) out.push({ id: 'rv:' + r.id, cardId: c.id, by: r.by, at: r.at, text: r.text, kind: 'rev' });
+    if (r.done && r.by === me && r.doneBy && r.doneBy !== me) out.push({ id: 'rvd:' + r.id, cardId: c.id, by: r.doneBy, at: r.doneAt || r.at, text: r.text, kind: 'revdone' });
+  }));
+  return out.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
+const CHAT_CARD = '__chat';
+const NOTIF_VERB = { cmt: 'menyebutmu di komentar', rev: 'menyebutmu di revisi', revdone: 'menandai revisimu selesai' };
 
-function osNotify(title, body, tag) {
+function osNotify(title, body, tag, data) {
   if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag };
+  const opts = { body: String(body || '').slice(0, 240), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag, renotify: true, data: data || {} };
   if (navigator.serviceWorker && navigator.serviceWorker.ready) {
     navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, opts)).catch(() => { try { new Notification(title, opts); } catch (e) {} });
   } else { try { new Notification(title, opts); } catch (e) {} }
@@ -4121,12 +4136,12 @@ function checkMentions() {
   if (fresh.length) {
     fresh.forEach((m) => {
       const card = (appState.wfCards || []).find((c) => c.id === m.cardId);
-      osNotify(`🔔 ${wfPersonName(m.by) || m.by} menyebutmu`, `${card ? card.title + ': ' : ''}${m.text}`, 'mention-' + m.id);
+      osNotify(`🔔 ${wfPersonName(m.by) || m.by} ${NOTIF_VERB[m.kind] || 'menyebutmu'}`, `${card ? card.title + ': ' : ''}${m.text}`, 'mention-' + m.id, { card: m.cardId, tab: m.kind === 'cmt' ? '' : 'rev' });
       st.notified.push(m.id);
     });
     mentionStoreSave(st);
     const m0 = fresh[0];
-    showToast(fresh.length > 1 ? `🔔 ${fresh.length} sebutan baru untukmu` : `🔔 ${wfPersonName(m0.by) || m0.by} menyebutmu di komentar`);
+    showToast(fresh.length > 1 ? `🔔 ${fresh.length} notifikasi baru untukmu` : `🔔 ${wfPersonName(m0.by) || m0.by} ${NOTIF_VERB[m0.kind] || 'menyebutmu'}`);
   }
   renderBell();
 }
@@ -4148,11 +4163,11 @@ function drawBellPanel() {
   const st = mentionStoreLoad() || { read: [] };
   const items = mentionsForMe().slice(0, 30);
   const fmt = (t) => new Date(t).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  p.innerHTML = `<div class="bell-head"><strong>🔔 Kamu disebut</strong>${items.some((m) => !st.read.includes(m.id)) ? '<button type="button" id="bell-readall" class="btn btn-ghost btn-sm">Tandai semua dibaca</button>' : ''}</div>` +
+  p.innerHTML = `<div class="bell-head"><strong>🔔 Notifikasi</strong>${items.some((m) => !st.read.includes(m.id)) ? '<button type="button" id="bell-readall" class="btn btn-ghost btn-sm">Tandai semua dibaca</button>' : ''}</div>` +
     (items.length ? items.map((m) => {
       const card = (appState.wfCards || []).find((c) => c.id === m.cardId);
-      return `<button type="button" class="bell-item ${st.read.includes(m.id) ? '' : 'unread'}" data-id="${escapeHTML(m.id)}"><div><strong>${escapeHTML(wfPersonName(m.by) || m.by)}</strong> di <em>${escapeHTML(card ? card.title : 'kartu dihapus')}</em></div><div class="bell-text">${mentionHTML(m.text)}</div><small>${fmt(m.at)}</small></button>`;
-    }).join('') : '<p class="section-subtitle" style="padding:10px 12px">Belum ada yang menyebutmu.</p>');
+      return `<button type="button" class="bell-item ${st.read.includes(m.id) ? '' : 'unread'}" data-id="${escapeHTML(m.id)}"><div><strong>${escapeHTML(wfPersonName(m.by) || m.by)}</strong> ${escapeHTML(NOTIF_VERB[m.kind] || 'menyebutmu')} · <em>${escapeHTML(card ? card.title : 'kartu dihapus')}</em></div><div class="bell-text">${mentionHTML(m.text)}</div><small>${fmt(m.at)}</small></button>`;
+    }).join('') : '<p class="section-subtitle" style="padding:10px 12px">Belum ada notifikasi.</p>');
   p.querySelector('#bell-readall')?.addEventListener('click', () => {
     const s = mentionStoreLoad() || { read: [], notified: [] };
     items.forEach((m) => { if (!s.read.includes(m.id)) s.read.push(m.id); });
@@ -4166,7 +4181,7 @@ function drawBellPanel() {
     p.classList.add('hidden');
     renderBell();
     const card = (appState.wfCards || []).find((c) => c.id === m.cardId);
-    if (card) { switchTab('workflow'); openCardModal(card); }
+    if (card) { switchTab('workflow'); openCardModal(card, m.kind === 'cmt' ? '' : 'rev'); }
   }));
 }
 
@@ -5378,9 +5393,26 @@ async function init() {
     if (document.visibilityState === 'visible') scheduleSync(150);
   });
   window.addEventListener('online', () => scheduleSync(150));
+  // tetap menarik data saat jendela tidak aktif (agar notifikasi perangkat muncul); lebih jarang supaya hemat
+  let bgTick = 0;
   setInterval(() => {
     if (document.visibilityState === 'visible') scheduleSync(0);
+    else if (++bgTick % 2 === 0) scheduleSync(0);
   }, 60000);
+  // klik notifikasi perangkat → buka kartu / chat
+  const openFromNotif = (d) => {
+    if (!d || !currentUser) return;
+    if (d.chat && window.chatOpen) return window.chatOpen();
+    const card = (appState.wfCards || []).find((c) => c.id === d.card);
+    if (card) { switchTab('workflow'); openCardModal(card, d.tab || ''); }
+  };
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'notif-open') openFromNotif(e.data.data); });
+  setTimeout(() => {
+    const h = location.hash;
+    if (/^#card=/.test(h)) openFromNotif({ card: decodeURIComponent(h.slice(6)) });
+    else if (h === '#chat') openFromNotif({ chat: 1 });
+    if (h) history.replaceState(null, '', location.pathname + location.search);
+  }, 1500);
   document.addEventListener('click', () => {
     if (needsRender && !isUserBusy()) safeRenderAfterSync();
   });
@@ -5433,6 +5465,12 @@ async function init() {
     renderReminderSettings();
   });
   document.getElementById('reminder-test-btn').addEventListener('click', () => showReminder(REMINDERS[new Date().getHours() < 14 ? 0 : 1]));
+  document.getElementById('notif-test-btn')?.addEventListener('click', () => {
+    if (!('Notification' in window)) return showToast('Browser ini tidak mendukung notifikasi');
+    if (Notification.permission !== 'granted') return showToast('Izinkan notifikasi dulu (tombol 🔔 Izinkan Notifikasi)');
+    showToast('Notifikasi tes dikirim dalam 5 detik — pindah ke jendela lain untuk melihatnya');
+    setTimeout(() => osNotify('🔔 Tes notifikasi Studio Task Hub', 'Kalau ini muncul, notifikasi perangkat sudah berjalan.', 'test-' + Date.now()), 5000);
+  });
 
   // Ikon mata di kolom password
   enhancePasswordInputs();

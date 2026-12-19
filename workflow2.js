@@ -306,11 +306,11 @@
     const revs = activeRevs(c);
     const dot = stale(c) ? `<span class="w2-red" data-tip="Tidak ada aktivitas selama ${Math.floor((Date.now() - lastAct(c)) / DAY)} hari"></span>` : '';
     const rev = revs.length ? `<span class="w2-rev" data-tip="Revisi: ${esc((revs[0].text || '').slice(0, 60))}">🔁</span>` : '';
-    return `<div class="w2-card ${c.prio ? 'prio' : ''}" data-id="${esc(c.id)}">${thumbHTML(c)}<div class="w2-mid"><div class="w2-nm">${esc(c.title)}${ordersOf(c).length > 1 ? ` <span class="w2-ord" data-tip="Order ke-${orderRank(c)} dari client ini">#${orderRank(c)}</span>` : ''}${c.prio ? ' <span class="w2-flag">🚩</span>' : ''}</div><div class="w2-sv">${esc(sub || (c.desc || '').slice(0, 40))}</div><div class="w2-meta">${meta}</div></div>${rev}${dot}${prog ? `<div class="w2-prog" style="width:calc(${prog}% - 24px);background:${progColor(prog)}"></div>` : ''}</div>`;
+    return `<div class="w2-card ${c.prio ? 'prio' : ''} ${mk ? 'has-mk' : ''}" style="--mk:${esc(mk ? mk.color || '#999' : '#999')}" data-id="${esc(c.id)}">${thumbHTML(c)}<div class="w2-mid"><div class="w2-nm">${esc(c.title)}${ordersOf(c).length > 1 ? ` <span class="w2-ord" data-tip="Order ke-${orderRank(c)} dari client ini">#${orderRank(c)}</span>` : ''}${c.prio ? ' <span class="w2-flag">🚩</span>' : ''}</div><div class="w2-sv">${esc(sub || (c.desc || '').slice(0, 40))}</div><div class="w2-meta">${meta}</div></div>${rev}${dot}${prog ? `<div class="w2-prog" style="width:calc(${prog}% - 24px);background:${progColor(prog)}"></div>` : ''}</div>`;
   }
 
   function laneHTML(title, color, count, hint, cards, cls) {
-    return `<div class="w2-lane ${cls || ''}"><div class="w2-lh">${color ? `<i style="background:${esc(color)}"></i>` : ''}<b>${title}</b><span class="w2-n">${count}</span></div>${hint ? `<div class="w2-hint">${hint}</div>` : ''}<div class="w2-cards">${cards || '<div class="w2-empty">Kosong</div>'}</div></div>`;
+    return `<div class="w2-lane ${cls || ''} ${color ? 'has-color' : ''}" ${color ? `style="--lane:${esc(color)}"` : ''}><div class="w2-lh">${color ? `<i style="background:${esc(color)}"></i>` : ''}<b>${title}</b><span class="w2-n">${count}</span></div>${hint ? `<div class="w2-hint">${hint}</div>` : ''}<div class="w2-cards">${cards || '<div class="w2-empty">Kosong</div>'}</div></div>`;
   }
 
   function renderLanes() {
@@ -340,6 +340,7 @@
     if (!$('wf-board') || !currentUser) return;
     if (dragActive) { dragPendingRender = renderWf2; return; }
     prepareShell();
+    { const l = $('wf-cmt-list'); if (l && l._redraw) l._redraw(); }
     document.querySelectorAll('.manage-only').forEach((b) => b.classList.toggle('hidden', !canManageBoard() || b.id === 'wf-add-stage-btn'));
     // pindahkan kartu lama yang belum dimigrasi tidak diperlukan: status diturunkan saat dibaca
     if (document.activeElement && document.activeElement.id === 'w2-q') { renderLanes(); return; }
@@ -357,7 +358,7 @@
     return m ? m.id : '';
   }
 
-  function openCard(existing) {
+  function openCard(existing, initialTab) {
     const isNew = !existing;
     const card = existing || {
       id: uid('wf'), title: '', marketId: defaultMarketFor(currentUser), service: '', subtype: '', scopes: [], opts: [], desc: '', due: '', contact: '',
@@ -365,7 +366,10 @@
     };
     if (ov) closeCard();
     const ed = isNew || wfCanEdit(card);
-    let tab = 'brief';
+    let tab = initialTab && initialTab !== 'act' ? initialTab : 'brief';
+    let sideTab = 'cmt';
+    let lastPane = null, firstDraw = true;
+    let fileView = localStorage.getItem('w2_file_view') || 'list';
     let showTh = false;
     ov = document.createElement('div');
     ov.className = 'w2-ov';
@@ -374,6 +378,8 @@
     ov.addEventListener('pointerdown', (e) => { if (e.target === ov) closeCard(); });
 
     const persisted = () => appState.wfCards.includes(card);
+    /** konfirmasi revisi selesai: pengedit kartu, PIC/pengerja, atau pembuat revisi */
+    const canDone = (r) => ed || wfInvolves(card, currentUser.id) || r.by === currentUser.id;
     function changed(text) {
       if (!persisted()) return;
       // brief lengkap → otomatis masuk antrian market
@@ -387,10 +393,37 @@
     let saveT = null;
     const softSave = () => { try { setSyncStatus('✏️ Menyimpan…', 'saving'); } catch (e) {} clearTimeout(saveT); saveT = setTimeout(() => { if (persisted()) { card.lastAct = Date.now(); save(); } }, 600); };
 
+    const hasStore = () => !!(card.marketId && (getMarkets().find((m) => m.id === card.marketId) || {}).storageUrl);
+    let upMsg = '';
+    const say = (t) => { upMsg = t; ov.querySelectorAll('.w2-upmsg').forEach((n) => { n.textContent = t; }); };
+    /** unggah ke folder Drive kartu (dipakai tab File, slot di Brief, dan tempel Ctrl+V) */
+    async function uploadFiles(files) {
+      files = [...(files || [])];
+      if (!files.length || !persisted()) return;
+      if (!hasStore()) { say('Kartu ini belum punya Market dengan penyimpanan Drive. Pilih Market di Brief, atau tempel link di tab File.'); return; }
+      say(`Mengunggah 0/${files.length}…`);
+      const r = await wfUploadMany(card, files, (d, n, nm) => say(`Mengunggah ${d}/${n}… ${nm}`));
+      if (r.ok) { card.lastAct = Date.now(); card.lastActBy = currentUser.id; }
+      upMsg = r.failed.length ? `✅ ${r.ok} terunggah · ❌ ${r.failed.join(' | ')}` : `✅ ${r.ok} file terunggah`;
+      if (ov && ov.isConnected) { draw(); renderWf2(); say(upMsg); }
+    }
+    // tempel (Ctrl+V) gambar/file di mana saja di kartu → langsung diunggah
+    ov.addEventListener('paste', (e) => {
+      if (isNew || !persisted()) return;
+      const files = [...((e.clipboardData && e.clipboardData.files) || [])];
+      if (!files.length) return;
+      e.preventDefault();
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+      uploadFiles(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `tempel-${stamp}${i ? '-' + i : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }))));
+      showToast('📋 File ditempel — mengunggah ke kartu…');
+    });
+
     function draw() {
       if (!ov || !ov.isConnected) return;
       const body = ov.querySelector('.w2-body');
       const sc = body ? body.scrollTop : 0;
+      const scR = ov.querySelector('.w2-right') ? ov.querySelector('.w2-right').scrollTop : 0;
+      const ci = $('wf-cmt-input'); const draft = ci ? ci.value : ''; const draftFocus = ci && document.activeElement === ci;
       const s = stat(card);
       const mk = marketOf(card);
       const sv = svcOf(card.service);
@@ -432,6 +465,9 @@
           <datalist id="w2-dlist">${cfg().toggles.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
           ${ed ? '<button type="button" class="w2-btn sm" data-a="adddet">＋ Tambah detail</button>' : ''}</div>
         <div class="w2-f"><label>Catatan & referensi *</label><textarea class="textarea" data-f="desc" rows="3" ${dis} placeholder="Deskripsi karakter, warna, referensi, permintaan khusus…">${esc(card.desc || '')}</textarea></div>
+        ${isNew ? '' : `<div class="w2-f"><label>Referensi & file <span class="w2-muted">— seret, klik ＋, atau tempel (Ctrl+V) di mana saja di kartu</span></label>
+          <div class="w2-slot" id="w2-slot">${wfFilesOf(card).slice(-11).reverse().map((f) => `<a class="w2-slot-it" href="${esc(f.url || f.src || '#')}" target="_blank" rel="noopener" title="${esc(f.name)}">${isImg(f) ? `<img src="${esc(imgSrc(f, 200))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}<small>${esc(f.name)}</small></span>`}</a>`).join('')}<button type="button" class="w2-slot-add" title="Unggah file">＋<small>Unggah</small></button><input type="file" id="w2-slotin" multiple hidden /></div>
+          <div class="w2-muted w2-upmsg">${esc(upMsg)}</div>${wfFilesOf(card).length > 11 ? `<button type="button" class="w2-btn sm" data-tab="file">Lihat semua ${wfFilesOf(card).length} file →</button>` : ''}</div>`}
         <div class="w2-two"><div class="w2-f"><label>Kontak client</label><input class="input" data-f="contact" value="${esc(card.contact || '')}" ${dis} placeholder="Discord / email" /></div>
           <div class="w2-f"><label>PIC</label><select class="select" data-f="pic" ${dis}>${(appState.users || []).map((u) => `<option value="${esc(u.id)}" ${card.pic === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div></div>
         <div class="w2-f"><label>Pengerja</label><div class="wf-checks">${wfWorkerChoices(card.workers || []).replace(/<input /g, `<input data-w ${dis} `)}</div></div>
@@ -439,11 +475,13 @@
 
       const revs = card.revisions || [];
       const revTab = `
-        ${revs.slice().reverse().map((r) => `<div class="w2-rev-item ${r.done ? 'done' : ''}"><div class="w2-rev-h"><b>${r.done ? '✔ Revisi selesai' : '🔁 Revisi aktif'}</b><span>${fmtTime(r.at)} · ${esc(wfPersonName(r.by) || '')}</span></div><div>${esc(r.text)}</div>
+        ${revs.slice().reverse().map((r) => `<div class="w2-rev-item ${r.done ? 'done' : ''}"><div class="w2-rev-h"><b>${r.done ? '✔ Revisi selesai' : '🔁 Revisi aktif'}</b><span>${fmtTime(r.at)} · ${esc(wfPersonName(r.by) || '')}</span></div><div class="w2-rev-txt">${mentionHTML(r.text)}</div>
+          ${r.done && r.doneBy ? `<div class="w2-muted">✔ dikonfirmasi ${esc(wfPersonName(r.doneBy) || '')}${r.doneAt ? ' · ' + fmtTime(r.doneAt) : ''}</div>` : ''}
           ${(r.files || []).length ? `<div class="w2-rfiles">${r.files.map((id) => { const f = wfFilesOf(card).find((x) => x.id === id); return f ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(imgSrc(f, 200))}" alt="" referrerpolicy="no-referrer" /></a>` : ''; }).join('')}</div>` : ''}
-          ${ed && !r.done ? `<button type="button" class="w2-btn go sm" data-rdone="${esc(r.id)}">✔ Tandai revisi selesai</button>` : ''}</div>`).join('') || '<p class="w2-muted">Belum ada revisi.</p>'}
+          ${canDone(r) && !r.done ? `<button type="button" class="w2-btn go sm" data-rdone="${esc(r.id)}">✔ Konfirmasi revisi selesai</button>` : ''}</div>`).join('') || '<p class="w2-muted">Belum ada revisi.</p>'}
         ${ed ? `<div class="w2-rev-new"><h4>＋ Tambah revisi</h4>
-          <div class="w2-f"><label>Detail revisi (wajib diisi)</label><textarea class="textarea" id="w2-rtext" rows="3" placeholder="Apa yang perlu direvisi?"></textarea></div>
+          <div class="w2-f w2-rtw"><label>Detail revisi (wajib diisi) — Enter = baris baru, <b>@nama</b> = kirim notifikasi</label><textarea class="textarea" id="w2-rtext" rows="4" placeholder="Apa yang perlu direvisi? Sebut @ilustrator atau @admin yang bertanggung jawab."></textarea>
+            <div class="w2-chps w2-rtag">${[...new Set([card.pic, ...(card.workers || [])].filter(Boolean))].map((id) => `<button type="button" class="w2-chp" data-rtag="${esc(id)}">@${esc(wfPersonName(id) || id)}</button>`).join('')}</div></div>
           <div class="w2-f"><label>Gambar pendukung (opsional)</label><div class="w2-thgrid">${imgFiles(card).map((f) => `<button type="button" class="w2-thopt" data-rf="${esc(f.id)}" title="${esc(f.name)}"><img src="${esc(imgSrc(f, 160))}" alt="" referrerpolicy="no-referrer" /></button>`).join('')}<button type="button" class="w2-thopt up" id="w2-rup">＋ Unggah</button></div></div>
           <button type="button" class="w2-btn pink" id="w2-radd" disabled>Tandai revisi 🔁</button> <span class="w2-muted">Aktif setelah detail terisi</span></div>` : ''}`;
 
@@ -462,30 +500,43 @@
         const canDel = f.legacy ? ed : f.by === currentUser.id || isKoordinator();
         return `<div class="w2-file"><a class="w2-fth" href="${esc(f.url)}" target="_blank" rel="noopener">${isImg(f) ? `<img src="${esc(imgSrc(f, 160))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}</span>`}</a><div class="w2-fm"><a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.name)}</b></a><small>${f.linkedFrom ? '♻ dari order sebelumnya · ' : ''}${esc(meta)}</small></div>${canDel ? `<button type="button" class="w2-dx" data-fdel="${esc(f.id)}" data-legacy="${f.legacy ? 1 : 0}" title="Hapus dari kartu">✕</button>` : ''}</div>`;
       };
-      const fileTab = `<div class="w2-fdrop" id="w2-fdrop" tabindex="0" role="button"><b>⬆ Seret banyak file ke sini</b><span>atau klik untuk memilih (bisa banyak sekaligus)</span><input type="file" id="w2-fin" multiple hidden /></div><div class="w2-actions" style="margin:8px 0 6px"><button type="button" class="w2-btn" id="w2-ffold">📁 Folder Drive</button><button type="button" class="w2-btn" id="w2-fsync">🔄 Cek isi Drive</button><button type="button" class="w2-btn" id="w2-flink">🔗 Tempel link</button>${ordersOf(card).length > 1 ? '<button type="button" class="w2-btn" id="w2-fprev">♻ Ambil dari order sebelumnya</button>' : ''}</div><div id="w2-fmsg" class="w2-muted"></div><div class="w2-files">${wfFilesOf(card).map(fileRow).join('') || '<p class="w2-muted">Belum ada file.</p>'}</div>`;
+      const fileTab = `<div class="w2-fdrop" id="w2-fdrop" tabindex="0" role="button"><b>⬆ Seret banyak file ke sini</b><span>atau klik untuk memilih (bisa banyak sekaligus)</span><input type="file" id="w2-fin" multiple hidden /></div><div class="w2-actions" style="margin:8px 0 6px"><button type="button" class="w2-btn" id="w2-ffold">📁 Folder Drive</button><button type="button" class="w2-btn" id="w2-fsync">🔄 Cek isi Drive</button><button type="button" class="w2-btn" id="w2-flink">🔗 Tempel link</button><span class="w2-sp"></span><span class="w2-seg"><button type="button" class="${fileView === 'list' ? 'on' : ''}" data-fview="list" title="Daftar">☰</button><button type="button" class="${fileView === 'grid' ? 'on' : ''}" data-fview="grid" title="Grid thumbnail besar">▦</button></span>${ordersOf(card).length > 1 ? '<button type="button" class="w2-btn" id="w2-fprev">♻ Ambil dari order sebelumnya</button>' : ''}</div><div id="w2-fmsg" class="w2-muted w2-upmsg">${esc(upMsg)}</div><div class="w2-files ${fileView === 'grid' ? 'grid' : ''}">${wfFilesOf(card).slice().reverse().map(fileRow).join('') || '<p class="w2-muted">Belum ada file. Seret ke kotak di atas atau tempel (Ctrl+V).</p>'}</div>`;
 
-      const tabs = [['brief', 'Brief'], ['rev', `Revisi${revN ? ' 🔁 ' + revN : ''}`], ['act', 'Aktivitas'], ['file', 'File']];
-      ov.innerHTML = `<div class="w2-modal"><div class="w2-top"><button type="button" class="w2-x" data-a="close">✕</button><span class="w2-sp"></span>
+      const tabs = [['brief', 'Brief'], ['rev', `Revisi${revN ? ' 🔁 ' + revN : ''}`], ['file', `File${wfFilesOf(card).length ? ' · ' + wfFilesOf(card).length : ''}`]];
+      const cmtN = wfCommentsOf(card.id).length;
+      const side = isNew ? '' : `<aside class="w2-side"><div class="w2-stabs"><button type="button" class="${sideTab === 'cmt' ? 'on' : ''}" data-stab="cmt">💬 Diskusi${cmtN ? ' · ' + cmtN : ''}</button><button type="button" class="${sideTab === 'log' ? 'on' : ''}" data-stab="log">🕑 Riwayat</button></div>
+        ${stale(card) ? `<div class="w2-warn"><i class="w2-dot"></i>Tidak ada aktivitas ${staleN} hari — minta update ke freelance atau follow up client.</div>` : ''}
+        ${sideTab === 'cmt' ? `<div class="w2-form-cmt"><div id="wf-cmt-list" class="wf-cmt-list"></div><div class="wf-cmt-new"><textarea id="wf-cmt-input" class="input wf-cmt-ta" rows="1" placeholder="Tulis komentar… (@ sebut · # file)" autocomplete="off"></textarea><button type="button" id="wf-cmt-send" class="btn btn-primary btn-sm">Kirim</button></div></div>`
+          : `<div class="w2-loglist">${logs.map((l) => `<div class="w2-ev"><div>${l.html ? l.text : esc(l.text)}<small>${esc(wfPersonName(l.by) || '')} · ${fmtTime(l.at)}</small></div></div>`).join('') || '<p class="w2-muted">Belum ada riwayat.</p>'}<p class="w2-muted">Aktivitas = komentar, unggah file, ganti tahap, geser progres, tandai revisi. Semuanya mengulang hitungan 3 hari.</p></div>`}</aside>`;
+      ov.innerHTML = `<div class="w2-modal ${firstDraw ? 'w2-in' : ''}"><div class="w2-top"><button type="button" class="w2-x" data-a="close">✕</button><span class="w2-sp"></span>
         ${isNew ? '' : `<button type="button" class="w2-btn ${card.prio ? 'on' : ''}" data-a="prio" ${dis}>🚩 ${card.prio ? 'Prioritas' : 'Prioritaskan'}</button><button type="button" class="w2-btn ${card.paused ? 'on' : ''}" data-a="pause" ${dis}>⏸ ${card.paused ? 'Lanjutkan' : 'Jeda'}</button>`}
         ${!isNew && ed && persisted() && stat(card) !== 'new' ? '<button type="button" class="w2-btn" data-a="repeat" title="Buat order baru untuk client ini, referensi lama bisa dibawa">🔁 Repeat order</button>' : ''}${ed ? actBtn : ''}${isNew ? '<button type="button" class="w2-btn go" data-a="create">Simpan order</button>' : ''}</div>
-        <div class="w2-body"><div class="w2-left">${left}</div><div class="w2-right">${isNew ? '' : `<div class="w2-tabs">${tabs.map(([k, l]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`}
-          <div class="w2-pane">${tab === 'brief' || isNew ? brief : tab === 'rev' ? revTab : tab === 'act' ? actTab : fileTab}</div>
-          ${ed && !isNew && persisted() && (tab === 'brief') ? `<div class="w2-danger"><button type="button" class="w2-btn danger sm" data-a="del">🗑 Hapus kartu</button></div>` : ''}</div></div></div>`;
+        <div class="w2-body ${isNew ? '' : 'has-side'}"><div class="w2-left">${left}</div><div class="w2-right">${isNew ? '' : `<div class="w2-tabs">${tabs.map(([k, l]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`}
+          <div class="w2-pane ${lastPane !== (isNew ? 'brief' : tab) ? 'w2-anim' : ''}" data-pane="${isNew ? 'brief' : tab}">${tab === 'brief' || isNew ? brief : tab === 'rev' ? revTab : fileTab}</div>
+          ${ed && !isNew && persisted() && (tab === 'brief') ? `<div class="w2-danger"><button type="button" class="w2-btn danger sm" data-a="del">🗑 Hapus kartu</button></div>` : ''}</div>${side}</div></div>`;
       const nb = ov.querySelector('.w2-body'); if (nb) nb.scrollTop = sc;
+      const nr = ov.querySelector('.w2-right'); if (nr) nr.scrollTop = scR;
+      lastPane = isNew ? 'brief' : tab; firstDraw = false;
       wire();
-      if (!isNew && tab === 'act') wfWireComments(card);
+      if (!isNew && sideTab === 'cmt') {
+        wfWireComments(card);
+        const ci2 = $('wf-cmt-input'); if (ci2 && draft) { ci2.value = draft; ci2.dispatchEvent(new Event('input')); } if (ci2 && draftFocus) ci2.focus();
+      }
+      if (!isNew && tab === 'brief') {
+        const sd = $('w2-slot'), sin = $('w2-slotin');
+        if (sd) {
+          sd.querySelector('.w2-slot-add').addEventListener('click', () => sin.click());
+          sin.addEventListener('change', () => { uploadFiles(sin.files); sin.value = ''; });
+          ['dragenter', 'dragover'].forEach((ev) => sd.addEventListener(ev, (e) => { e.preventDefault(); sd.classList.add('over'); }));
+          ['dragleave', 'drop'].forEach((ev) => sd.addEventListener(ev, (e) => { e.preventDefault(); sd.classList.remove('over'); }));
+          sd.addEventListener('drop', (e) => uploadFiles(e.dataTransfer ? e.dataTransfer.files : []));
+        }
+      }
       if (!isNew && tab === 'file') {
         const msg = $('w2-fmsg');
-        const store = !!(card.marketId && (getMarkets().find((m) => m.id === card.marketId) || {}).storageUrl);
-        const upload = async (files) => {
-          files = [...files];
-          if (!files.length) return;
-          if (!store) { msg.textContent = 'Kartu ini belum punya Market dengan penyimpanan Drive. Pilih Market di tab Brief, atau tempel link.'; return; }
-          msg.textContent = `Mengunggah 0/${files.length}…`;
-          const r = await wfUploadMany(card, files, (d, n, nm) => { msg.textContent = `Mengunggah ${d}/${n}… ${nm}`; });
-          if (r.ok) { card.lastAct = Date.now(); card.lastActBy = currentUser.id; }
-          if (tab === 'file' && ov) { draw(); renderWf2(); const m2 = $('w2-fmsg'); if (m2) m2.textContent = r.failed.length ? `✅ ${r.ok} terunggah · ❌ ${r.failed.join(' | ')}` : `✅ ${r.ok} file terunggah`; }
-        };
+        const store = hasStore();
+        const upload = uploadFiles;
+        ov.querySelectorAll('[data-fview]').forEach((b) => b.addEventListener('click', () => { fileView = b.dataset.fview; localStorage.setItem('w2_file_view', fileView); draw(); }));
         const drop = $('w2-fdrop'), fin = $('w2-fin');
         drop.addEventListener('click', () => fin.click());
         drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fin.click(); } });
@@ -518,6 +569,7 @@
     function wire() {
       const q = (sel) => ov.querySelectorAll(sel);
       q('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(); }));
+      q('[data-stab]').forEach((b) => b.addEventListener('click', () => { sideTab = b.dataset.stab; draw(); }));
       // field teks: simpan saat selesai (change), tanpa redraw saat mengetik
       q('input[data-f], textarea[data-f]').forEach((el) => {
         el.addEventListener('input', () => { card[el.dataset.f] = el.value; if (el.dataset.f === 'title') ov.querySelector('.w2-title').textContent = el.value || 'Order baru'; softSave(); });
@@ -558,19 +610,31 @@
       // revisi
       const rt = $('w2-rtext'), ra = $('w2-radd');
       const rfiles = new Set();
-      if (rt) rt.addEventListener('input', () => { ra.disabled = !rt.value.trim(); });
+      if (rt) {
+        cmtFileCard = card;
+        rt.addEventListener('input', () => { ra.disabled = !rt.value.trim(); mentionPopUpdate(rt); });
+        rt.addEventListener('keydown', (e) => { mentionPopKey(e, rt); });
+        rt.addEventListener('blur', () => setTimeout(mentionPopClose, 150));
+        q('[data-rtag]').forEach((b) => b.addEventListener('click', () => {
+          const u = (appState.users || []).find((x) => x.id === b.dataset.rtag);
+          const tok = '@' + (u ? mentionTokenFor(u) : b.dataset.rtag) + ' ';
+          if (!rt.value.includes(tok.trim())) rt.value = (rt.value && !/\s$/.test(rt.value) ? rt.value + ' ' : rt.value) + tok;
+          rt.focus(); ra.disabled = !rt.value.trim();
+        }));
+      }
       q('[data-rf]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.rf; if (rfiles.has(id)) rfiles.delete(id); else rfiles.add(id); b.classList.toggle('on', rfiles.has(id)); }));
       $('w2-rup')?.addEventListener('click', () => openUploadForm(card, () => draw()));
       if (ra) ra.addEventListener('click', () => {
         const text = rt.value.trim();
         if (!text) return;
-        (card.revisions = card.revisions || []).push({ id: uid('rv'), text, files: [...rfiles], at: Date.now(), by: currentUser.id, done: false });
+        const mentions = parseMentions(text);
+        (card.revisions = card.revisions || []).push({ id: uid('rv'), text, files: [...rfiles], at: Date.now(), by: currentUser.id, done: false, ...(mentions.length ? { mentions } : {}) });
         touch(card, 'Revisi ditandai: ' + text.slice(0, 60));
         renderWf2(); draw(); showToast('Revisi ditandai 🔁');
       });
       q('[data-rdone]').forEach((b) => b.addEventListener('click', () => {
         const r = (card.revisions || []).find((x) => x.id === b.dataset.rdone);
-        if (r) { r.done = true; r.doneAt = Date.now(); touch(card, 'Revisi selesai'); renderWf2(); draw(); }
+        if (r) { r.done = true; r.doneAt = Date.now(); r.doneBy = currentUser.id; touch(card, 'Revisi dikonfirmasi selesai'); renderWf2(); draw(); }
       }));
       q('[data-a]').forEach((b) => b.addEventListener('click', () => action(b.dataset.a)));
       q('[data-go]').forEach((b) => b.addEventListener('click', () => { const c = appState.wfCards.find((x) => x.id === b.dataset.go); if (c) openCard(c); }));
@@ -944,6 +1008,6 @@
 
   /* ---------- pasang ---------- */
   window.renderWorkflow = renderWf2;
-  window.openCardModal = function (existing) { openCard(existing || null); };
+  window.openCardModal = function (existing, tab) { openCard(existing || null, tab); };
   window.openStageModal = function () { showToast('Tahap diatur di ⚙ Pengaturan'); };
 })();
