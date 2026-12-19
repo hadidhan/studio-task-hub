@@ -5256,6 +5256,12 @@ async function handleLogin(e) {
     );
   }
 
+  if (!matched && !getSheetsUrl()) {
+    errEl.textContent = 'Perangkat ini belum tersambung ke database tim, jadi akunmu belum dikenali. Buka link undangan dari Koordinator, atau tekan 🏢 Database · Ganti di bawah lalu tempel alamat database tim.';
+    errEl.classList.remove('hidden');
+    document.getElementById('team-box')?.classList.remove('hidden');
+    return;
+  }
   if (!matched) {
     errEl.textContent = result.mode === 'denied'
       ? 'User ID atau password salah. Tekan 👁 untuk cek ejaannya. Kalau lupa, minta Koordinator mengganti password-mu.'

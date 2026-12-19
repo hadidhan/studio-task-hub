@@ -69,6 +69,9 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v68
+- Layar login: kalau perangkat belum tersambung ke database tim (Mode Lokal), pesan salah login kini menjelaskan cara menyambung (link undangan / tempel alamat database) dan membuka kotak 🏢 Database otomatis.
+
 ### v67
 - Popup kartu jadi 3 kolom: ringkasan | Brief · Revisi · File | **💬 Diskusi & 🕑 Riwayat** (panel kanan, selalu terlihat). Komentar dari anggota lain muncul otomatis.
 - **Slot Referensi & file** langsung di Brief. **Tempel (Ctrl+V)** gambar/file di mana saja di kartu → langsung diunggah ke kartu.
