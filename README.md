@@ -69,6 +69,9 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v69
+- Pengaturan → Anggota & Password Tim: kalau perangkat dalam Mode Lokal, muncul peringatan cara menyambung ke database tim (sebelumnya daftar anggota kosong tanpa penjelasan).
+
 ### v68
 - Layar login: kalau perangkat belum tersambung ke database tim (Mode Lokal), pesan salah login kini menjelaskan cara menyambung (link undangan / tempel alamat database) dan membuka kotak 🏢 Database otomatis.
 

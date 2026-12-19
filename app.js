@@ -2918,6 +2918,9 @@ function renderRoutinesAndSettings() {
   if (isKoordinator()) {
     const usersList = document.getElementById('users-password-list');
     usersList.innerHTML = '';
+    if (!getSheetsUrl() || !appState.users.some((u) => u.id === currentUser.id)) {
+      usersList.innerHTML = `<div class="empty-state" style="grid-column:1/-1">⚠ Perangkat ini sedang <b>Mode Lokal</b> (belum tersambung ke database tim), jadi anggota tim tidak tampil di sini. Buka link undangan tim di perangkat ini, atau tempel alamat database di kolom <b>Database tim ini</b> di atas, lalu login lagi.</div>`;
+    }
     appState.users.forEach((u) => {
       const card = document.createElement('div');
       card.className = `task-card role-${u.role}`;
