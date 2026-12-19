@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Task Hub — Timeline, KPI & Daily Tasks</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2334d399%22/%3E%3Cstop offset=%221%22 stop-color=%22%23047857%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23g)%22/%3E%3Crect x=%2213%22 y=%2213%22 width=%2238%22 height=%2238%22 rx=%2211%22 stroke=%22%23fff%22 stroke-width=%225%22 fill=%22none%22/%3E%3Cpath d=%22m22 32 7 7 13-14%22 stroke=%22%23fff%22 stroke-width=%226%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=66" />
+  <link rel="manifest" href="manifest.webmanifest?v=66" />
+  <meta name="theme-color" content="#f4c892" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Task Hub" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=66" />
+</head>
+<body>
+
+  <!-- ====================================================================
+       LOGIN VIEW
+       ==================================================================== -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo"><svg viewBox="0 0 24 24" width="62%" height="62%" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7.6 12.3l3 3 5.8-6.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h1>Studio Task Hub</h1>
+        <p>Masuk dengan ID & Password tim studio kamu</p>
+      </div>
+
+      <div id="login-error" class="login-error hidden"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-id">User ID</label>
+          <input id="login-id" class="input" type="text" placeholder="Masukkan User ID" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input id="login-password" class="input" type="password" placeholder="Masukkan password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Masuk ke Dashboard</button>
+      </form>
+
+      <!-- Database kosong: buat akun Koordinator pertama -->
+      <form id="setup-form" class="hidden">
+        <div class="setup-note">🎉 Database tim ini masih kosong. Buat akun <strong>Koordinator</strong> pertama untuk timmu.</div>
+        <div class="form-group"><label class="form-label" for="setup-name">Nama</label><input id="setup-name" class="input" required placeholder="Contoh: Sari" /></div>
+        <div class="form-group"><label class="form-label" for="setup-id">User ID</label><input id="setup-id" class="input" required placeholder="huruf kecil tanpa spasi, contoh: sari" autocapitalize="off" /></div>
+        <div class="form-group"><label class="form-label" for="setup-pass">Password</label><input id="setup-pass" class="input" type="password" required placeholder="Minimal 6 karakter" autocomplete="new-password" /></div>
+        <div class="form-group"><label class="form-label" for="setup-pass2">Ulangi password</label><input id="setup-pass2" class="input" type="password" required autocomplete="new-password" /></div>
+        <div id="setup-msg" class="form-hint"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Buat Tim & Masuk</button>
+        <button type="button" id="setup-cancel" class="btn btn-ghost btn-sm" style="width:100%; margin-top:6px;">Batal</button>
+      </form>
+
+      <div class="login-extra">
+        <button id="guest-toggle-btn" type="button" class="btn btn-secondary btn-sm" style="width:100%;">👀 Coba Mode Tamu (contoh data)</button>
+        <div id="guest-roles" class="guest-roles hidden">
+          <span>Lihat sebagai:</span>
+          <button type="button" class="filter-pill" data-guest-role="koordinator">Koordinator</button>
+          <button type="button" class="filter-pill" data-guest-role="admin">Admin</button>
+          <button type="button" class="filter-pill" data-guest-role="ilustrator">Ilustrator</button>
+        </div>
+        <button id="team-toggle-btn" type="button" class="btn btn-ghost btn-sm" style="width:100%;">🏢 <span id="team-label">Database: tim bawaan</span> · Ganti</button>
+        <div id="team-box" class="team-box hidden">
+          <label class="form-label" for="team-url-input">URL database tim (Apps Script …/exec)</label>
+          <input id="team-url-input" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          <p class="section-subtitle" style="margin:6px 0 8px;">Data perangkat ini dibersihkan saat pindah tim, lalu diambil dari database tim yang baru.</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="team-save-btn" type="button" class="btn btn-primary btn-sm">Pakai Database Ini</button>
+            <button id="team-default-btn" type="button" class="btn btn-ghost btn-sm">Kembali ke Tim Bawaan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-footer">
+        <span id="login-mode-label">Mode: Lokal</span>
+        <button id="login-theme-toggle" type="button" class="btn btn-ghost btn-sm">🌙 Gelap</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       MAIN APP SHELL (One Cohesive Centered Column + Hamburger Drawer)
+       ==================================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <div class="app-container">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-badge"><svg viewBox="0 0 24 24" width="62%" height="62%" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7.6 12.3l3 3 5.8-6.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div>
+            <div class="brand-title">Studio Task Hub</div>
+            <div class="brand-subtitle"><span id="today-date-label">Memuat tanggal...</span> · <span id="live-clock" class="live-clock">--.--</span></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="sync-chip" class="sync-chip" type="button" title="Muat ulang data"><span id="sync-chip-text">💾</span><span class="sync-chip-ic" aria-hidden="true">🔄</span></button>
+          <button id="bell-btn" class="bell-btn" type="button" title="Notifikasi — kamu disebut (@) di komentar">🔔<span id="bell-count" class="bell-count hidden">0</span></button>
+          <div id="bell-panel" class="bell-panel hidden"></div>
+          <button id="menu-toggle-btn" class="user-chip user-chip-btn" type="button" title="Buka Menu & Pengaturan">
+            <span class="avatar-dot" id="current-user-avatar">H</span>
+            <span id="current-user-name">User</span>
+            <span class="badge" id="current-user-role-badge">Role</span>
+            <span style="font-size: 0.85rem; opacity: 0.75;">☰</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="guest-banner" class="guest-banner hidden">
+        👀 <strong>Mode Tamu</strong> · contoh data, tidak disimpan &amp; tidak tersambung ke database.
+        <button id="guest-exit-btn" type="button" class="btn btn-ghost btn-sm">Keluar</button>
+      </div>
+
+      <div class="app-body">
+      <!-- Menu samping (laptop & iPad) -->
+      <nav id="side-nav" class="side-nav" aria-label="Menu">
+        <button class="side-item active" data-tab="daily" type="button">📌 Task Harian</button>
+        <button class="side-item" data-tab="workflow" type="button">🧩 Workflow</button>
+        <button class="side-item" data-tab="timeline" type="button">📅 Timeline</button>
+        <button class="side-item" data-tab="weekly" type="button">🗓️ Weekly</button>
+        <button class="side-item" data-tab="kpi" type="button">🎯 Target & KPI</button>
+        <button class="side-item" data-tab="market" id="side-market-btn" type="button">📊 Laporan Market</button>
+        <button class="side-item" data-tab="routine" type="button">⚙️ Pengaturan</button>
+      </nav>
+      <main class="main-content">
+
+        <!-- TAB 1: DAILY TASKS -->
+        <section id="tab-daily" class="tab-panel">
+          <div class="daily-main">
+
+          <!-- HERO PEACH CARD -->
+          <div class="hero-peach-card">
+            <div class="hero-peach-top">
+              <div>
+                <div class="hero-peach-label">Progres Task Hari Ini</div>
+                <div class="hero-peach-big" id="hero-task-ratio">0 / 0</div>
+                <div class="hero-peach-sub" id="daily-summary-text">Memuat...</div>
+              </div>
+              <div class="hero-peach-right" id="hero-market-summary">
+                <div class="hero-peach-label">Total Bulan Ini</div>
+                <div class="hero-peach-earn" id="hero-studio-earn">$0</div>
+              </div>
+            </div>
+            <div class="hero-peach-actions" id="hero-peach-actions">
+              <button id="open-market-quick-btn" class="btn-peach-dark" type="button">📊 Laporan Market</button>
+              <button id="open-discord-hero-btn" class="btn-peach-dark" type="button">📋 Laporan &amp; Copy</button>
+            </div>
+          </div>
+
+          <!-- COMPACT SQUARE-BUTTON ACTION BAR -->
+          <div class="action-strip">
+            <div class="action-strip-left">
+              <span class="strip-title">Daftar Task</span>
+            </div>
+            <div class="action-strip-right">
+              <div class="popover-anchor">
+                <button id="open-daily-options-btn" class="btn btn-secondary btn-icon" type="button" title="Opsi & Filter">⚙️</button>
+
+                <!-- NON-BLOCKING POPOVER CARD FOR FILTER & OPTIONS -->
+                <div id="daily-options-popover" class="popover-card hidden">
+                  <div class="popover-header">
+                    <strong>⚙️ Opsi & Filter</strong>
+                    <button id="close-daily-options-modal" class="btn btn-ghost btn-sm" type="button" style="padding:2px 8px;">✕</button>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="daily-date-picker">📅 Tanggal Task</label>
+                    <input id="daily-date-picker" type="date" class="input" />
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">👥 Tampilkan Task</label>
+                    <div class="filter-pills" id="daily-role-filters"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">🃏 Gaya Kartu</label>
+                    <div class="filter-pills">
+                      <button class="filter-pill" id="style-cards-btn" type="button">🗂️ List Kartu</button>
+                      <button class="filter-pill" id="style-poker-btn" type="button">🧾 Kartu Ringkas</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 10px;">
+                    <label class="form-label">✅ Status Task</label>
+                    <div class="filter-pills">
+                      <button class="filter-pill active" data-status-filter="all">Semua</button>
+                      <button class="filter-pill" data-status-filter="todo">Belum</button>
+                      <button class="filter-pill" data-status-filter="done">Selesai</button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border-color);">
+                    <button id="run-routine-btn" class="btn btn-secondary btn-sm" type="button">⚡ Isi Rutin</button>
+                    <button id="open-discord-btn" class="btn btn-secondary btn-sm" type="button">✏️ Template</button>
+                  </div>
+                </div>
+              </div>
+
+              <button id="add-daily-btn" class="btn btn-primary btn-sm" type="button">+ Tambah Task</button>
+            </div>
+          </div>
+
+          <div id="daily-tasks-viewport"></div>
+          <div id="daily-upcoming" class="daily-upcoming hidden"></div>
+                  </div>
+          <!-- Panel kanan (laptop & iPad) -->
+          <aside id="daily-side" class="daily-side">
+            <div class="side-card">
+              <label class="form-label" for="side-notes">📝 Catatan Hari Ini</label>
+              <textarea id="side-notes" class="textarea" placeholder="Tulis catatan, satu poin per baris..."></textarea>
+              <label class="form-label" for="side-challenge" style="margin-top:10px;">🔥 Challenge / Pembelajaran</label>
+              <p class="challenge-hint">Task yang belum selesai (⏳ / ❌)? Jelaskan kendalanya di sini.</p>
+              <textarea id="side-challenge" class="textarea" placeholder="Tulis kendala atau pembelajaran hari ini..."></textarea>
+              <div id="side-notes-status" class="side-status">Tersimpan otomatis</div>
+            </div>
+            <div id="side-upcoming-slot"></div>
+            <div class="side-card" id="side-market-card">
+              <div class="side-card-head"><strong>📊 Market Hari Ini</strong><button type="button" id="side-market-open" class="btn btn-ghost btn-sm">Isi →</button></div>
+              <div id="side-market"></div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- TAB: TIMELINE (lalu & akan datang) -->
+        <section id="tab-timeline" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Timeline</h2>
+              <p class="section-subtitle">Kalender task dan deadline KPI. Hari yang masih kosong bisa kamu isi untuk mengejar KPI.</p>
+            </div>
+            <button id="tl-add-btn" class="btn btn-primary btn-sm" type="button">+ Jadwalkan Task</button>
+          </div>
+          <div class="filter-pills" id="tl-role-filters" style="margin-bottom:12px;"></div>
+          <div class="cal-head">
+            <button id="cal-prev" class="btn btn-secondary btn-sm" type="button" aria-label="Bulan sebelumnya">◀</button>
+            <button id="cal-label" class="btn btn-ghost btn-sm cal-label" type="button" title="Kembali ke bulan ini"></button>
+            <button id="cal-next" class="btn btn-secondary btn-sm" type="button" aria-label="Bulan berikutnya">▶</button>
+          </div>
+          <div id="tl-calendar" class="cal-grid"></div>
+          <div id="cal-legend" class="cal-legend"></div>
+
+          <div class="tl-controls">
+            <button id="tl-prev" class="btn btn-secondary btn-sm" type="button" title="Hari sebelumnya">◀</button>
+            <input id="tl-date" type="date" class="input" />
+            <button id="tl-next" class="btn btn-secondary btn-sm" type="button" title="Hari berikutnya">▶</button>
+            <button id="tl-today" class="btn btn-ghost btn-sm" type="button">Hari ini</button>
+          </div>
+          <div id="tl-day-label" class="tl-day-label"></div>
+          <div id="tl-viewport"></div>
+          <h3 class="tl-upcoming-title">📆 Akan Datang</h3>
+          <div id="tl-upcoming"></div>
+        </section>
+
+        <!-- TAB: WORKFLOW (papan seperti Trello) -->
+        <section id="tab-workflow" class="tab-panel hidden">
+          <div class="wf-head">
+            <div>
+              <h2 class="section-title">🧩 Workflow Studio</h2>
+              <p class="section-subtitle">Seluruh pekerjaan studio dalam satu papan. Tahan titik ⋮⋮ untuk memindahkan kartu atau kolom.</p>
+            </div>
+            <div class="wf-actions">
+              <button id="wf-add-card-btn" class="btn btn-primary btn-sm" type="button">+ Kartu</button>
+              <button id="wf-add-stage-btn" class="btn btn-secondary btn-sm manage-only" type="button">+ Tahap</button>
+              <button id="wf-freelancer-btn" class="btn btn-ghost btn-sm manage-only" type="button">👥 Freelance</button>
+            </div>
+          </div>
+          <div class="wf-filters">
+            <div class="filter-row"><div class="filter-pills" id="wf-market-filters"></div></div>
+            <label class="wf-mine"><input type="checkbox" id="wf-mine" /> Hanya yang melibatkan saya</label>
+          </div>
+          <div class="filter-row"><div class="filter-pills" id="wf-service-filters"></div></div>
+          <div id="wf-board" class="wf-board"></div>
+        </section>
+
+        <!-- TAB 2: WEEKLY (rangkuman KPI per minggu) -->
+        <section id="tab-weekly" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Weekly</h2>
+              <p class="section-subtitle">Rangkuman KPI dan task untuk satu minggu: deadline yang jatuh minggu ini, task terjadwal, dan apa yang sudah selesai.</p>
+            </div>
+            <button id="add-weekly-btn" class="btn btn-primary btn-sm" type="button">+ Tambah Task</button>
+          </div>
+
+          <div class="filter-bar">
+            <div class="week-nav">
+              <button id="wk-prev" class="btn btn-secondary btn-sm" type="button" aria-label="Minggu sebelumnya">◀</button>
+              <button id="wk-label" class="btn btn-ghost btn-sm week-label" type="button" title="Kembali ke minggu ini"></button>
+              <button id="wk-next" class="btn btn-secondary btn-sm" type="button" aria-label="Minggu berikutnya">▶</button>
+            </div>
+            <div class="filter-row">
+              <div class="filter-pills" id="wk-market-filters"></div>
+            </div>
+          </div>
+
+          <div id="weekly-stats" class="wk-stats"></div>
+          <div id="weekly-tasks-viewport"></div>
+        </section>
+
+        <!-- TAB 3: TARGET & KPI -->
+        <section id="tab-kpi" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Target & KPI</h2>
+              <p class="section-subtitle">Target → KPI → Task. Progres terisi otomatis dari task yang dicentang di Task Harian atau Timeline.</p>
+            </div>
+            <div class="header-actions">
+              <button id="tg-collapse-all" class="btn btn-ghost btn-sm" type="button">▾ Ciutkan semua</button>
+              <button id="add-target-btn" class="btn btn-primary btn-sm hidden" type="button">+ Target</button>
+              <button id="add-kpi-btn" class="btn btn-primary btn-sm hidden" type="button">+ KPI</button>
+              <button id="add-market-quick-btn" class="btn btn-secondary btn-sm hidden" type="button">+ Market</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-row"><div class="filter-pills" id="kpi-market-filters"></div></div>
+            <div class="filter-row"><div class="filter-pills" id="kpi-cat-filters"></div></div>
+          </div>
+
+          <div id="kpi-cards-container" class="tk-list"></div>
+        </section>
+
+        <!-- TAB 4: MARKET -->
+        <section id="tab-market" class="tab-panel hidden">
+          <div class="sticky-bar">
+            <button id="back-to-tasks-btn" class="btn btn-secondary btn-sm" type="button">← Kembali ke Task</button>
+            <button id="save-market-btn" class="btn btn-primary btn-sm" type="button">💾 Simpan</button>
+          </div>
+          <div style="margin-bottom: 14px;">
+            <h2 class="section-title">Laporan Market</h2>
+            <p class="section-subtitle" id="market-date-subtitle">Data otomatis masuk ke Laporan Discord</p>
+          </div>
+
+          <div id="market-platforms-section">
+            <div id="market-cards-container" class="market-grid"></div>
+            <div class="studio-total-box">
+              <span>💰 Total Earn (Bulan Ini)</span>
+              <strong id="studio-total-display">$0</strong>
+            </div>
+            <p class="section-subtitle" id="market-config-hint" style="margin-top:10px;">Nama, link, warna, dan penanggung jawab market bisa diatur di menu nama kanan atas → ⚙️ Pengaturan.</p>
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+              <button id="back-to-tasks-btn-bottom" class="btn btn-secondary btn-sm" type="button">← Kembali ke Task</button>
+              <button id="market-report-btn" class="btn btn-secondary btn-sm" type="button">📋 Copy Laporan Market</button>
+              <button id="save-market-btn-bottom" class="btn btn-primary btn-sm" type="button">💾 Simpan Market</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ROUTINE & SETTINGS -->
+        <section id="tab-routine" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Task Rutin & Pengaturan</h2>
+              <p class="section-subtitle">Atur task harian otomatis, koneksi Google Drive/Sheets, dan keamanan akun</p>
+            </div>
+          </div>
+
+          <div class="panel-card" id="routine-manager-panel">
+            <div class="section-header" style="margin-bottom: 12px;">
+              <div>
+                <h3 style="font-size: 1rem; font-weight: 700;">🔄 Template Task Rutin Harian</h3>
+                <p class="section-subtitle">Task ini otomatis muncul setiap hari untuk Koordinator & Admin</p>
+              </div>
+              <button id="add-routine-btn" class="btn btn-primary btn-sm hidden" type="button">+ Tambah Rutin</button>
+            </div>
+            <div id="routine-cards-container" class="cards-grid"></div>
+          </div>
+
+          <div class="panel-card" id="market-settings-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">🛒 Pengaturan Market</h3>
+            <p class="section-subtitle" style="margin-bottom: 14px;">
+              Atur nama, link toko, jenis isian, dan warna kartu tiap market (VGen, Etsy, Ko-fi, dan lainnya).
+            </p>
+            <div id="market-config-list" class="market-config-list"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top: 12px;">
+              <button id="add-market-btn" class="btn btn-secondary btn-sm" type="button">+ Tambah Market</button>
+              <button id="save-market-config-btn" class="btn btn-primary btn-sm" type="button">💾 Simpan Pengaturan Market</button>
+            </div>
+          </div>
+
+          <div class="panel-card" id="sheets-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">☁️ Koneksi Google Sheets (Khusus Koordinator)</h3>
+            <p class="section-subtitle" style="margin-bottom: 14px;">
+              Data tim tersimpan di Google Sheet milik tim dan sinkron otomatis: saat login, saat aplikasi dibuka lagi, setiap 1 menit, dan setiap ada perubahan.
+            </p>
+            <div class="sync-status-pill" id="sync-status-text">💾 Mode Lokal</div>
+            <div class="form-group">
+              <label class="form-label" for="sheets-url-input">Database tim ini (URL Apps Script)</label>
+              <input id="sheets-url-input" class="input" type="url" readonly />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="invite-link-input">Link untuk anggota tim</label>
+              <div style="display:flex; gap:6px;">
+                <input id="invite-link-input" class="input" readonly />
+                <button id="copy-invite-btn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+              </div>
+              <p class="section-subtitle" style="margin-top:6px;">Bagikan hanya lewat pesan pribadi. Link ini otomatis membuka database tim ini; anggota tetap perlu ID & password.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button id="sync-now-btn" class="btn btn-secondary btn-sm" type="button">🔄 Sinkronkan Sekarang</button>
+              <button id="reset-demo-btn" class="btn btn-ghost btn-sm" type="button">⬇️ Muat Ulang dari Google Sheets</button>
+            </div>
+          </div>
+
+          <div class="panel-card" id="discord-channel-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">🔗 Channel Discord</h3>
+            <p class="section-subtitle" style="margin-bottom: 12px;">
+              Setelah laporan di-copy, Discord langsung terbuka di channel ini — tinggal tempel (Ctrl+V / tahan → Tempel) lalu kirim.
+              Ambil link channel: klik kanan / tahan nama channel → <strong>Salin Tautan</strong>.
+            </p>
+            <div id="channel-fields">
+              <div class="form-group"><label class="form-label" for="ch-studio">Channel update studio (Laporan Task & Timeline)</label><input id="ch-studio" class="input channel-input" placeholder="https://discord.com/channels/…" /></div>
+              <div class="form-group"><label class="form-label" for="ch-market">Channel laporan market (khusus Admin)</label><input id="ch-market" class="input channel-input" placeholder="https://discord.com/channels/…" /></div>
+              <div class="form-group"><label class="form-label" for="ch-order">Channel pengumuman order (kosongkan = sama dengan channel market)</label><input id="ch-order" class="input channel-input" placeholder="https://discord.com/channels/…" /></div>
+              <div class="form-group"><label class="form-label" for="ch-mentor-wa">WhatsApp mentor (khusus Koordinator) — nomor tujuan, opsional</label><input id="ch-mentor-wa" class="input" inputmode="tel" placeholder="Kosongkan untuk memilih grup WhatsApp, atau isi mis. 0812xxxxxxx" /></div>
+              <div id="channel-msg" class="form-hint"></div>
+              <button id="save-channels-btn" class="btn btn-primary btn-sm" type="button">Simpan Channel</button>
+            </div>
+            <div id="channel-readonly" class="section-subtitle hidden"></div>
+            <label class="toggle-row" style="margin-top:12px;"><input type="checkbox" id="discord-app-mode" /> Di perangkat ini, buka lewat aplikasi Discord desktop (bukan browser)</label>
+          </div>
+
+          <div class="panel-card" id="reminder-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">⏰ Pengingat</h3>
+            <p class="section-subtitle" style="margin-bottom: 12px;">
+              <strong>12.00</strong> istirahat &amp; update siang · <strong>16.45</strong> pulang &amp; update sore.
+              Muncul saat aplikasi sedang terbuka (termasuk di latar belakang HP, selama aplikasinya belum ditutup).
+            </p>
+            <label class="toggle-row"><input type="checkbox" id="reminder-enabled" /> Aktifkan pengingat di perangkat ini</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button id="notif-permission-btn" class="btn btn-secondary btn-sm" type="button">🔔 Izinkan Notifikasi</button>
+              <button id="reminder-test-btn" class="btn btn-ghost btn-sm" type="button">Coba Pengingat</button>
+            </div>
+            <div id="notif-status" class="form-hint hint-ok" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="panel-card" id="my-password-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">🔑 Ganti Password Saya</h3>
+            <p class="section-subtitle" style="margin-bottom: 14px;">
+              Tekan 👁 untuk melihat ketikanmu. Koordinator akan melihat catatan bahwa password-mu diganti (bukan isi password-nya).
+            </p>
+            <div class="form-group"><label class="form-label" for="my-pass-current">Password lama</label><input id="my-pass-current" class="input" type="password" autocomplete="current-password" /></div>
+            <div class="form-group"><label class="form-label" for="my-pass-new">Password baru</label><input id="my-pass-new" class="input" type="password" autocomplete="new-password" placeholder="Minimal 4 karakter" /></div>
+            <div class="form-group"><label class="form-label" for="my-pass-confirm">Ulangi password baru</label><input id="my-pass-confirm" class="input" type="password" autocomplete="new-password" /></div>
+            <div id="my-pass-msg" class="form-hint"></div>
+            <button id="save-my-pass-btn" class="btn btn-primary btn-sm" type="button">Simpan Password Baru</button>
+          </div>
+
+          <div class="panel-card" id="users-manager-panel">
+            <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">👥 Anggota & Password Tim (Khusus Koordinator)</h3>
+            <p class="section-subtitle" style="margin-bottom: 14px;">
+              Ubah password anggota tim (misalnya kalau ada yang lupa). Tekan 👁 untuk memastikan ejaannya sebelum menyimpan.
+            </p>
+            <div id="users-password-list" class="cards-grid"></div>
+            <h4 style="font-size: 0.92rem; font-weight: 700; margin: 18px 0 8px;">➕ Tambah Anggota</h4>
+            <div class="member-form">
+              <div class="form-group"><label class="form-label" for="new-member-name">Nama</label><input id="new-member-name" class="input" placeholder="Contoh: Rani" /></div>
+              <div class="form-group"><label class="form-label" for="new-member-id">User ID</label><input id="new-member-id" class="input" placeholder="huruf kecil, contoh: rani" autocapitalize="off" /></div>
+              <div class="form-group"><label class="form-label" for="new-member-role">Role</label>
+                <select id="new-member-role" class="select input"><option value="admin">Admin</option><option value="ilustrator">Ilustrator</option><option value="koordinator">Koordinator</option></select>
+              </div>
+              <div class="form-group"><label class="form-label" for="new-member-pass">Password awal</label><input id="new-member-pass" class="input" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" /></div>
+            </div>
+            <div id="new-member-msg" class="form-hint"></div>
+            <button id="add-member-btn" class="btn btn-primary btn-sm" type="button">+ Tambah Anggota</button>
+            <h4 style="font-size: 0.92rem; font-weight: 700; margin: 18px 0 8px;">🕘 Riwayat Ganti Password</h4>
+            <div id="password-log-list" class="pw-log-list"></div>
+          </div>
+        </section>
+
+      </main>
+      </div>
+    </div>
+
+    <!-- HAMBURGER SLIDE-OUT MENU DRAWER (Opened from User Name Chip) -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden">
+      <aside class="drawer-panel">
+        <div class="drawer-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="avatar-dot avatar-lg" id="drawer-user-avatar">H</span>
+            <div>
+              <strong id="drawer-user-name">User</strong>
+              <div><span class="badge" id="drawer-user-role">Role</span></div>
+            </div>
+          </div>
+          <button id="close-drawer-btn" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+        <nav class="drawer-nav">
+          <button class="drawer-item active" data-tab="daily">📌 Task Harian</button>
+          <button class="drawer-item" data-tab="workflow">🧩 Workflow</button>
+          <button class="drawer-item" data-tab="timeline">📅 Timeline</button>
+          <button class="drawer-item" data-tab="weekly">🗓️ Weekly</button>
+          <button class="drawer-item" data-tab="kpi">🎯 Target & KPI</button>
+          <button class="drawer-item" data-tab="market" id="drawer-market-btn">📊 Laporan Market</button>
+          <button class="drawer-item" data-tab="routine">⚙️ Pengaturan</button>
+        </nav>
+        <div class="drawer-footer" style="display:flex; flex-direction:column; gap:8px;">
+          <button id="theme-toggle-btn" class="btn btn-secondary" style="width:100%;" type="button" data-keep>🌙 Mode Gelap</button>
+          <div class="drawer-sync" id="drawer-sync-status">💾 Mode Lokal</div>
+          <button id="logout-btn" class="btn btn-ghost" style="width:100%;" type="button">🚪 Keluar Akun</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: ADD / EDIT TASK OR KPI
+       ==================================================================== -->
+  <div id="entity-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="entity-modal-title">Tambah Data</h3>
+        <button id="close-entity-modal" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <form id="entity-form">
+        <div id="entity-form-fields"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+          <button type="button" id="delete-entity-btn" class="btn btn-ghost btn-delete-entity hidden">🗑 Hapus</button>
+          <button type="button" id="cancel-entity-modal" class="btn btn-secondary">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: DISCORD REPORT GENERATOR & TEMPLATE EDITOR
+       ==================================================================== -->
+  <div id="discord-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width: 640px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📋 Laporan Discord</h3>
+        <button id="close-discord-modal" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+
+      <div class="report-tabs">
+        <button class="filter-pill koor-only" data-report-tab="timeline" type="button">🌅 Timeline Tim</button>
+        <button class="filter-pill active" data-report-tab="task" type="button">📝 Laporan Task</button>
+        <button class="filter-pill market-only" data-report-tab="market" type="button">📊 Laporan Market</button>
+        <button class="filter-pill market-only" data-report-tab="order" type="button">📣 Order Masuk</button>
+        <button class="filter-pill" data-report-tab="template" type="button">✏️ Template</button>
+      </div>
+
+      <div id="greeting-row" class="greeting-row">
+        <span class="form-label" style="margin:0;">Salam:</span>
+        <div id="greeting-pills" class="filter-pills"></div>
+      </div>
+
+      <!-- Timeline Tim (Koordinator, pagi) -->
+      <div class="report-pane hidden" data-pane="timeline">
+        <p class="section-subtitle" style="margin-bottom:8px;">Pembagian timeline untuk tim. Pilih siapa saja yang dimasukkan:</p>
+        <div id="timeline-pick" class="timeline-pick-list"></div>
+        <pre id="preview-timeline" class="discord-preview"></pre>
+        <div class="discord-actions" style="margin-top:12px; grid-template-columns: 1fr;">
+          <button id="copy-timeline-btn" class="btn btn-primary" type="button">📋 Copy Timeline Tim</button>
+        </div>
+      </div>
+
+      <!-- Laporan Task -->
+      <div class="report-pane" data-pane="task">
+        <div class="form-group">
+          <label class="form-label" for="daily-notes-input">📝 Catatan Hari Ini</label>
+          <textarea id="daily-notes-input" class="textarea" style="min-height: 90px;" placeholder="Tulis catatan, satu poin per baris..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="daily-challenge-input">🔥 Challenge / Pembelajaran</label>
+          <p class="challenge-hint">Task yang belum selesai (⏳ / ❌)? Jelaskan kendalanya di sini.</p>
+          <textarea id="daily-challenge-input" class="textarea" style="min-height: 70px;" placeholder="Tulis kendala atau pembelajaran hari ini..."></textarea>
+        </div>
+        <details class="discord-preview-details">
+          <summary>👀 Lihat preview laporan</summary>
+          <pre id="preview-task" class="discord-preview"></pre>
+        </details>
+        <div class="discord-actions">
+          <button id="save-notes-btn" class="btn btn-secondary" type="button">💾 Simpan Saja</button>
+          <button id="copy-task-btn" class="btn btn-primary" type="button">📋 Simpan & Copy</button>
+        </div>
+      </div>
+
+      <!-- Laporan Market -->
+      <div class="report-pane hidden" data-pane="market">
+        <p class="section-subtitle" style="margin-bottom:10px;" id="market-report-hint">Berisi market yang kamu pegang. Pastikan angkanya sudah diisi & disimpan di halaman Laporan Market.</p>
+        <div id="market-pick" class="market-pick-list koor-only"></div>
+        <pre id="preview-market" class="discord-preview"></pre>
+        <div class="discord-actions" style="margin-top:12px;">
+          <button id="goto-market-btn" class="btn btn-secondary" type="button">📊 Isi Angka Market</button>
+          <button id="copy-market-btn" class="btn btn-primary" type="button">📋 Copy Laporan Market</button>
+        </div>
+        <button id="copy-mentor-btn" class="btn btn-secondary koor-only btn-wa" type="button" style="width:100%; margin-top:8px;">📲 Kirim ke WhatsApp Mentor</button>
+      </div>
+
+      <!-- Order Masuk -->
+      <div class="report-pane hidden" data-pane="order">
+        <div class="order-grid">
+          <div class="form-group"><label class="form-label" for="order-market">Market</label><select id="order-market" class="select input"></select></div>
+          <div class="form-group"><label class="form-label" for="order-service">Layanan</label><select id="order-service" class="select input"></select></div>
+          <div class="form-group"><label class="form-label" for="order-nominal">Nominal ($)</label><input id="order-nominal" class="input" type="number" min="0" step="0.01" placeholder="166" /></div>
+        </div>
+        <details class="order-services-edit">
+          <summary>⚙️ Kelola pilihan layanan</summary>
+          <textarea id="order-services-input" class="textarea" style="min-height:110px; margin-top:8px;" placeholder="Satu layanan per baris"></textarea>
+          <button id="save-services-btn" class="btn btn-secondary btn-sm" type="button" style="margin-top:6px;">Simpan Pilihan</button>
+        </details>
+        <pre id="preview-order" class="discord-preview" style="margin-top:10px;"></pre>
+        <div class="discord-actions" style="margin-top:12px; grid-template-columns: 1fr;">
+          <button id="copy-order-btn" class="btn btn-primary" type="button">📋 Copy Pengumuman Order</button>
+        </div>
+      </div>
+
+      <!-- Template -->
+      <div class="report-pane hidden" data-pane="template">
+        <div class="form-group">
+          <label class="form-label" for="template-kind">Template yang diubah (milikmu sendiri)</label>
+          <select id="template-kind" class="select input">
+            <option value="timeline" class="koor-only">🌅 Timeline Tim</option>
+            <option value="task">📝 Laporan Task</option>
+            <option value="market" class="market-only">📊 Laporan Market</option>
+            <option value="order" class="market-only">📣 Order Masuk</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <textarea id="discord-template-input" class="textarea" style="min-height: 220px; font-family: var(--font-mono); font-size: 0.8rem;"></textarea>
+        </div>
+        <p class="section-subtitle" id="template-vars" style="margin-bottom: 12px;"></p>
+        <div style="display: flex; justify-content: space-between; gap: 8px;">
+          <button id="reset-discord-template-btn" class="btn btn-secondary btn-sm" type="button">Reset Default</button>
+          <button id="save-discord-template-btn" class="btn btn-primary btn-sm" type="button">Simpan Template</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="reminder-banner" class="reminder-banner hidden">
+    <div class="reminder-title" id="reminder-title"></div>
+    <div id="reminder-body"></div>
+    <div class="reminder-actions">
+      <button id="reminder-later-btn" class="btn btn-ghost btn-sm" type="button">Nanti</button>
+      <button id="reminder-open-btn" class="btn btn-peach-dark btn-sm" type="button">📋 Buka Laporan Task</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js?v=66"></script>
+  <script src="i18n.js?v=66"></script>
+  <script src="app.js?v=66"></script>
+  <script src="brief.js?v=66"></script>
+  <script src="workflow2.js?v=66"></script>
+</body>
+</html>
