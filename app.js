@@ -1507,13 +1507,13 @@ function switchTab(tabName) {
    ========================================================================== */
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, ms) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
   el.classList.remove('toast-in'); void el.offsetWidth; el.classList.add('toast-in');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), ms || 2800);
 }
 
 /* ==========================================================================
@@ -3314,17 +3314,24 @@ function enhancePasswordInputs(root = document) {
   });
 }
 
+/** satu bagian yang error tidak boleh membuat bagian lain (mis. Pengaturan) ikut hilang */
+let renderErrShown = 0;
 function renderAll() {
-  updateHeaderUI();
-  checkMentions();
-  if (activeTab === 'timeline') renderTimeline();
-  renderDailyTasks();
-  renderWeeklyTasks();
-  renderKPIs();
-  renderWorkflow();
-  cvRefreshIfOpen();
-  renderMarketAndNotes();
-  renderRoutinesAndSettings();
+  const steps = [
+    ['Header', updateHeaderUI], ['Notifikasi', checkMentions],
+    ['Timeline', () => { if (activeTab === 'timeline') renderTimeline(); }],
+    ['Task Harian', renderDailyTasks], ['Weekly', renderWeeklyTasks], ['Target & KPI', renderKPIs],
+    ['Workflow', renderWorkflow], ['Kanvas', cvRefreshIfOpen], ['Laporan Market', renderMarketAndNotes],
+    ['Pengaturan', renderRoutinesAndSettings],
+  ];
+  const failed = [];
+  steps.forEach(([name, fn]) => {
+    try { fn(); } catch (e) { console.error('[render] ' + name, e); failed.push(`${name}: ${e && e.message ? e.message : e}`); }
+  });
+  if (failed.length && Date.now() - renderErrShown > 30000) {
+    renderErrShown = Date.now();
+    showToast('⚠ Ada bagian yang gagal tampil — ' + failed.join(' | ') + ' (kirim screenshot ini ke Claude)', 12000);
+  }
 }
 
 /* ==========================================================================

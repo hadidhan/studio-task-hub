@@ -69,6 +69,9 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v71
+- Tampilan lebih tahan error: kalau satu bagian (mis. Workflow) gagal tampil, bagian lain seperti Pengaturan dan Task Rutin tetap muncul, dan muncul pesan ⚠ berisi nama bagian + penyebabnya.
+
 ### v70
 - Perbaikan: file di kartu Workflow (tab File dan slot di Brief) kembali urut **terbaru di atas**, terlama di bawah.
 
