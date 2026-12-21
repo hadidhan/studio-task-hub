@@ -2546,17 +2546,17 @@ body:has(> .w2-ov) .chat-fab { bottom:auto; top:50%; right:6px; width:42px; heig
 body:has(> .w2-ov) .chat-panel { bottom:auto; top:calc(50% - 280px); right:56px; }
 
 /* Tag kartu Workflow di task */
-.wfl-chip { display:inline-flex; align-items:center; max-width:100%; margin-top:6px; padding:2px 10px; border-radius:999px; border:1px solid rgba(124,92,255,.45); background:rgba(124,92,255,.12); color:inherit; font:inherit; font-size:.74rem; line-height:1.5; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wfl-chip { color:var(--text-primary); display:inline-flex; align-items:center; max-width:100%; margin-top:6px; padding:2px 10px; border-radius:999px; border:1px solid rgba(124,92,255,.45); background:rgba(124,92,255,.12); color:inherit; font:inherit; font-size:.74rem; line-height:1.5; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .wfl-chip:hover { background:rgba(124,92,255,.22); }
 .wfl-chip.is-done { opacity:.65; }
 .wfl-chip.gone { cursor:default; border-style:dashed; background:transparent; opacity:.7; }
 .wfl-group { position:relative; }
-.wfl-sel .wfl-pick { display:inline-flex; align-items:center; gap:8px; padding:5px 6px 5px 12px; border-radius:999px; border:1px solid rgba(124,92,255,.45); background:rgba(124,92,255,.12); font-size:.85rem; }
+.wfl-sel .wfl-pick { color:var(--text-primary); display:inline-flex; align-items:center; gap:8px; padding:5px 6px 5px 12px; border-radius:999px; border:1px solid rgba(124,92,255,.45); background:rgba(124,92,255,.12); font-size:.85rem; }
 .wfl-x { border:0; background:transparent; cursor:pointer; font-size:.85rem; color:inherit; padding:0 6px; }
-.wfl-list { margin-top:4px; max-height:220px; overflow:auto; border:1px solid var(--border, #e3dcee); border-radius:12px; background:var(--surface, #fff); box-shadow:0 8px 24px rgba(0,0,0,.12); }
+.wfl-list { margin-top:4px; max-height:220px; overflow:auto; border:1px solid var(--border-color, rgba(124,92,255,.35)); border-radius:12px; background:var(--bg-surface); color:var(--text-primary); box-shadow:0 8px 24px rgba(0,0,0,.25); }
 .wfl-float { position:fixed; z-index:99999; margin:0; }
 .wfl-list.hidden { display:none; }
 .wfl-item { display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left; padding:8px 12px; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-.wfl-item span { opacity:.65; font-size:.78rem; white-space:nowrap; }
+.wfl-item span { color:var(--text-secondary); opacity:1; font-size:.78rem; white-space:nowrap; }
 .wfl-item:hover, .wfl-item.on { background:rgba(124,92,255,.12); }
-.wfl-empty { padding:10px 12px; font-size:.82rem; opacity:.65; }
+.wfl-empty { padding:10px 12px; font-size:.82rem; color:var(--text-secondary); }

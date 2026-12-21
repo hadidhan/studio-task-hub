@@ -5511,6 +5511,9 @@ async function init() {
 
   if (window.__dbMoved) setTimeout(() => showToast('Data tim dipindahkan ke server baru. Silakan masuk lagi 🔄'), 400);
 
+  // minta browser menyimpan data aplikasi secara permanen (tidak dihapus otomatis saat penyimpanan penuh / lama tidak dibuka)
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* abaikan */ }
+
   const sessionRaw = localStorage.getItem(SESSION_KEY);
   if (sessionRaw) {
     let parsed = null;
