@@ -636,6 +636,8 @@ function safeRenderAfterSync() {
 }
 
 let lastSyncError = '';
+let syncBusyTries = 0; // berapa kali berturut-turut server sibuk (Lock timeout)
+const isBusyErr = (m) => /lock timeout|another process|too many simultaneous|service invoked too many|server sibuk|try again/i.test(String(m || ''));
 async function runSync({ quiet = true } = {}) {
   const session = getSession();
   if (!getSheetsUrl() || !currentUser || !session || !session.hash) return false;
@@ -663,10 +665,16 @@ async function runSync({ quiet = true } = {}) {
       if (res.error === 'AUTH') {
         showToast('Password akun ini sudah diganti. Silakan login dengan password terbaru.');
         logout();
+      } else if (isBusyErr(res.error)) {
+        // Server Google sedang melayani perangkat lain: bukan kesalahan, cukup dicoba lagi sebentar lagi
+        syncBusyTries++;
+        lastSyncError = 'busy';
+        if (syncBusyTries >= 4 && !quiet) showToast('Server sedang ramai, data aman di perangkat ini dan dicoba lagi otomatis.');
       } else {
         showToast('Gagal sinkron: ' + (res.error || 'tidak diketahui'));
       }
     } else {
+      syncBusyTries = 0;
       // Perubahan yang dibuat selama menunggu balasan diterapkan ulang di atas data server
       const during = diffEntries(sentEntries, entriesOf(appState));
       const before = JSON.stringify(appState);
@@ -696,12 +704,14 @@ async function runSync({ quiet = true } = {}) {
   }
 
   syncInFlight = false;
-  setSyncStatus(ok ? describeLastSync() : '⚠️ Belum tersimpan (akan dicoba lagi)', ok ? 'saved' : 'error');
+  const busy = !ok && lastSyncError === 'busy' && syncBusyTries > 0;
+  setSyncStatus(ok ? describeLastSync() : busy ? '⏳ Server sibuk, mencoba lagi…' : '⚠️ Belum tersimpan (akan dicoba lagi)', ok ? 'saved' : busy ? 'saving' : 'error');
   if (syncAgain) {
     syncAgain = false;
     scheduleSync(400);
   } else if (!ok && currentUser && getSheetsUrl()) {
-    scheduleSync(8000); // coba lagi otomatis
+    // coba lagi otomatis; saat server sibuk jedanya acak & makin panjang supaya perangkat tidak berebut kunci
+    scheduleSync(busy ? Math.min(30000, 2500 * syncBusyTries) + Math.random() * 3000 : 8000);
   }
   return ok;
 }
@@ -5553,8 +5563,10 @@ async function init() {
   // tetap menarik data saat jendela tidak aktif (agar notifikasi perangkat muncul); lebih jarang supaya hemat
   let bgTick = 0;
   setInterval(() => {
-    if (document.visibilityState === 'visible') scheduleSync(0);
-    else if (++bgTick % 2 === 0) scheduleSync(0);
+    // jeda acak kecil: perangkat tim tidak menyinkron persis bersamaan
+    const j = Math.floor(Math.random() * 8000);
+    if (document.visibilityState === 'visible') scheduleSync(j);
+    else if (++bgTick % 2 === 0) scheduleSync(j);
   }, 60000);
   // klik notifikasi perangkat → buka kartu / chat
   const openFromNotif = (d) => {

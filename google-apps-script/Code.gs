@@ -417,10 +417,12 @@ function reply(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function handleRequest(ss, payload) {
+function handleRequest(ss, payload, readOnly) {
+  // readOnly = jalur cepat tanpa kunci: bila ternyata perlu menulis, minta diulang dengan kunci
   const action = payload.action;
   let state = readFullState(ss);
   const migrated = migrateState(state);
+  if (readOnly && (migrated || !state)) return { ok: false, error: 'NEEDLOCK' };
 
   if (action === 'login') {
     if (!state) return { ok: false, error: 'EMPTY' };
@@ -432,6 +434,7 @@ function handleRequest(ss, payload) {
   if (action === 'sync') {
     const changes = Array.isArray(payload.changes) ? payload.changes : [];
     let seeded = false;
+    if (readOnly && (!state || (changes.length && !payload.firstSync))) return { ok: false, error: 'NEEDLOCK' };
 
     if (!state) {
       // Spreadsheet masih kosong: perangkat pertama mengisi data awal.
@@ -446,6 +449,8 @@ function handleRequest(ss, payload) {
 
     let applied = 0;
     let rejected = 0;
+    let viewsDirty = !!(seeded || migrated);
+    const VIEW_COLLS = { dailyTasks: 1, weeklyTasks: 1, kpis: 1, targets: 1, markets: 1 };
     // firstSync = perangkat baru: ambil data server, jangan kirim data lokalnya.
     if (!seeded && !payload.firstSync) {
       changes.forEach((c) => {
@@ -455,6 +460,7 @@ function handleRequest(ss, payload) {
         } else if (canWrite(state, user, c)) {
           applyChange(state, c);
           applied++;
+          if (VIEW_COLLS[c.k.split(':')[0]]) viewsDirty = true;
         } else {
           rejected++;
         }
@@ -463,10 +469,13 @@ function handleRequest(ss, payload) {
 
     if (seeded || applied > 0 || migrated) {
       writeFullState(ss, state);
-      try {
-        writeReadableViews(ss, state);
-      } catch (err) {
-        // tampilan bantu boleh gagal, data utama sudah aman
+      // lembar baca-saja hanya perlu ditulis ulang bila task/KPI berubah (menulisnya lambat & menahan kunci)
+      if (viewsDirty) {
+        try {
+          writeReadableViews(ss, state);
+        } catch (err) {
+          // tampilan bantu boleh gagal, data utama sudah aman
+        }
       }
     }
 
@@ -485,6 +494,16 @@ function handleRequest(ss, payload) {
 }
 
 function doPost(e) {
+  // Jalur cepat tanpa kunci untuk perangkat yang hanya menarik data (login / sinkron tanpa perubahan)
+  try {
+    const p0 = JSON.parse(e.postData.contents);
+    if (p0.action === 'login' || p0.action === 'sync') {
+      const r0 = handleRequest(SpreadsheetApp.getActiveSpreadsheet(), p0, true);
+      if (!(r0 && r0.error === 'NEEDLOCK')) return reply(r0);
+    }
+  } catch (err0) {
+    // gagal di jalur cepat: lanjut ke jalur berkunci di bawah
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(25000);
@@ -500,5 +519,5 @@ function doPost(e) {
 }
 
 function doGet() {
-  return reply({ ok: true, app: 'Studio Task Hub', version: 18 });
+  return reply({ ok: true, app: 'Studio Task Hub', version: 19 });
 }
