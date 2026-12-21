@@ -936,6 +936,7 @@ function promoteScheduledTasks() {
         fromWeekly: w.id,
         scheduledFor: w.scheduledDate,
         ...(linked ? { kpiId: w.kpiId, kpiTaskId: w.id } : {}),
+        ...(w.wfCardId ? { wfCardId: w.wfCardId } : {}),
       });
     }
     if (linked) w.promoted = true;
@@ -990,6 +991,7 @@ function carryOverUnfinished() {
       ...(t.fromWeekly ? { fromWeekly: t.fromWeekly } : {}),
       ...(t.kpiId ? { kpiId: t.kpiId } : {}),
       ...(t.kpiTaskId ? { kpiTaskId: t.kpiTaskId } : {}),
+      ...(t.wfCardId ? { wfCardId: t.wfCardId } : {}),
     });
     added++;
   });
@@ -1798,6 +1800,7 @@ function renderDailyCardsStyle(viewport, rolesToShow, filterStatus) {
               <div>
                 <div class="task-title">${escapeHTML(task.title)}</div>
                 ${task.desc ? `<div class="task-desc">${escapeHTML(task.desc)}</div>` : ''}
+                ${wfChipHTML(task)}
               </div>
             </label>
           </div>
@@ -1964,6 +1967,7 @@ function renderDailyPokerStyle(viewport, rolesToShow, filterStatus) {
               ${taskStatusBadgeHTML(task)}
               ${task.carriedFrom ? `<span class="badge badge-carry" title="Belum selesai sejak hari sebelumnya">↪ lanjutan dari ${escapeHTML(shortDate(task.carriedDate || task.date))}</span>` : ''}
               ${task.desc ? `<div class="poker-item-sub">${escapeHTML(task.desc)}</div>` : ''}
+              ${wfChipHTML(task)}
             </div>
           </label>
           ${
@@ -4422,6 +4426,135 @@ function closeEntityModal() {
   deletingContext = null;
 }
 
+/* ==========================================================================
+   Tag kartu Workflow di task (1 kartu per task)
+   Field khusus di form + ketik "@" di judul/catatan; chip di task membuka kartunya.
+   ========================================================================== */
+function wfLinkInfo(c) {
+  if (typeof window.wfLinkStatus === 'function') return window.wfLinkStatus(c);
+  return { done: c.status === 'done', label: c.status === 'done' ? 'Selesai' : 'Aktif', due: c.due || '' };
+}
+function wfLinkCards() { return (appState.wfCards || []).filter((c) => !c.removed); }
+function wfLinkSearch(q) {
+  q = String(q || '').trim().toLowerCase();
+  const mk = (id) => ((typeof getMarkets === 'function' ? getMarkets() : []).find((m) => m.id === id) || {}).name || '';
+  return wfLinkCards()
+    .filter((c) => !q || [c.title, c.contact, c.service, c.subtype, mk(c.marketId)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (wfLinkInfo(a).done ? 1 : 0) - (wfLinkInfo(b).done ? 1 : 0) || String(a.due || '9').localeCompare(String(b.due || '9')))
+    .slice(0, 8);
+}
+function wfLinkItemHTML(c) {
+  const i = wfLinkInfo(c);
+  return `<button type="button" class="wfl-item" data-id="${escapeHTML(c.id)}"><b>${escapeHTML(c.title || 'Tanpa judul')}</b><span>${escapeHTML(i.label)}${c.due ? ' · ⏰ ' + escapeHTML(shortDate(c.due)) : ''}</span></button>`;
+}
+function wfLinkFieldHTML(selectedId) {
+  return `<div class="form-group wfl-group">
+    <label class="form-label">🧩 Kartu Workflow (opsional, 1 kartu)</label>
+    <input type="hidden" name="wfCardId" value="${escapeHTML(selectedId || '')}" />
+    <div class="wfl-sel"></div>
+    <input type="text" class="input wfl-q" autocomplete="off" placeholder="Cari kartu… (atau ketik @ di judul / catatan)" />
+    <div class="wfl-list hidden"></div>
+  </div>`;
+}
+function wfChipHTML(task) {
+  if (!task || !task.wfCardId) return '';
+  const c = (appState.wfCards || []).find((x) => x.id === task.wfCardId);
+  if (!c || c.removed) return '<span class="wfl-chip gone" title="Kartu Workflow ini sudah dihapus">🧩 kartu dihapus</span>';
+  const i = wfLinkInfo(c);
+  return `<button type="button" class="wfl-chip ${i.done ? 'is-done' : ''}" data-wfcard="${escapeHTML(c.id)}" title="Buka kartu di Workflow">🧩 ${escapeHTML(c.title || 'Kartu')} · ${escapeHTML(i.label)}${c.due ? ' · ⏰ ' + escapeHTML(shortDate(c.due)) : ''}</button>`;
+}
+function wfOpenCardById(id) {
+  const c = (appState.wfCards || []).find((x) => x.id === id);
+  if (!c) { showToast('Kartu Workflow tidak ditemukan'); return; }
+  if (document.getElementById('entity-modal') && !document.getElementById('entity-modal').classList.contains('hidden')) closeEntityModal();
+  switchTab('workflow');
+  setTimeout(() => { if (typeof window.openCardModal === 'function') window.openCardModal(c); }, 30);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.wfl-chip[data-wfcard]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  wfOpenCardById(b.dataset.wfcard);
+}, true);
+
+function wfLinkWire(initialId) {
+  const root = document.getElementById('entity-form-fields');
+  const grp = root && root.querySelector('.wfl-group');
+  if (!grp) return;
+  const hid = grp.querySelector('input[name="wfCardId"]');
+  const selEl = grp.querySelector('.wfl-sel');
+  const qEl = grp.querySelector('.wfl-q');
+  const list = grp.querySelector('.wfl-list');
+  const floatL = document.createElement('div');
+  floatL.className = 'wfl-list wfl-float hidden';
+  document.body.appendChild(floatL);
+  const cleanup = () => { if (!document.body.contains(root) || document.getElementById('entity-modal').classList.contains('hidden')) floatL.remove(); };
+  const setCard = (id) => {
+    hid.value = id || '';
+    const c = id && (appState.wfCards || []).find((x) => x.id === id);
+    selEl.innerHTML = id
+      ? `<span class="wfl-pick">${c ? '🧩 ' + escapeHTML(c.title || 'Kartu') + ' · ' + escapeHTML(wfLinkInfo(c).label) : '🧩 (kartu tidak ditemukan)'}<button type="button" class="wfl-x" title="Lepas kartu">✕</button></span>`
+      : '';
+    qEl.classList.toggle('hidden', !!id);
+    list.classList.add('hidden'); floatL.classList.add('hidden');
+  };
+  selEl.addEventListener('click', (e) => { if (e.target.closest('.wfl-x')) { setCard(''); qEl.focus(); } });
+  const fill = (el, q) => {
+    const r = wfLinkSearch(q);
+    el.innerHTML = r.length ? r.map(wfLinkItemHTML).join('') : '<div class="wfl-empty">Tidak ada kartu yang cocok</div>';
+    el.classList.remove('hidden');
+  };
+  const choose = (e) => { const it = e.target.closest('.wfl-item'); if (it) { e.preventDefault(); setCard(it.dataset.id); } };
+  list.addEventListener('mousedown', choose);
+  qEl.addEventListener('focus', () => fill(list, qEl.value));
+  qEl.addEventListener('input', () => fill(list, qEl.value));
+  qEl.addEventListener('blur', () => setTimeout(() => list.classList.add('hidden'), 150));
+
+  // ketik "@kata" di judul / catatan
+  let atInput = null, atRange = null, active = 0;
+  const atToken = (el) => {
+    const pos = el.selectionStart == null ? el.value.length : el.selectionStart;
+    const m = /(^|\s)@([^\s@]{0,30})$/.exec(el.value.slice(0, pos));
+    return m ? { start: pos - m[2].length - 1, end: pos, q: m[2] } : null;
+  };
+  const hideAt = () => { floatL.classList.add('hidden'); atInput = null; atRange = null; };
+  const showAt = (el, tok) => {
+    atInput = el; atRange = tok; active = 0;
+    fill(floatL, tok.q);
+    const r = el.getBoundingClientRect();
+    floatL.style.left = Math.max(8, r.left) + 'px';
+    floatL.style.top = (r.bottom + 4) + 'px';
+    floatL.style.width = Math.min(r.width, window.innerWidth - 16) + 'px';
+    floatL.querySelectorAll('.wfl-item').forEach((n, i) => n.classList.toggle('on', i === active));
+  };
+  ['title', 'desc'].forEach((nm) => {
+    const el = root.querySelector(`[name="${nm}"]`);
+    if (!el) return;
+    el.addEventListener('input', () => { const t = atToken(el); if (t) showAt(el, t); else hideAt(); });
+    el.addEventListener('blur', () => setTimeout(hideAt, 150));
+    el.addEventListener('keydown', (e) => {
+      if (floatL.classList.contains('hidden') || atInput !== el) return;
+      const items = [...floatL.querySelectorAll('.wfl-item')];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % Math.max(items.length, 1);
+        items.forEach((n, i) => n.classList.toggle('on', i === active));
+      } else if (e.key === 'Enter' && items[active]) { e.preventDefault(); e.stopPropagation(); pickAt(items[active].dataset.id); }
+      else if (e.key === 'Escape') { e.stopPropagation(); hideAt(); }
+    }, true);
+  });
+  function pickAt(id) {
+    if (!atInput || !atRange) return;
+    const el = atInput, t = atRange;
+    el.value = (el.value.slice(0, t.start) + el.value.slice(t.end)).replace(/ {2,}/g, ' ');
+    setCard(id); hideAt();
+    el.focus();
+  }
+  floatL.addEventListener('mousedown', (e) => { const it = e.target.closest('.wfl-item'); if (it) { e.preventDefault(); pickAt(it.dataset.id); } }, true);
+  const obs = new MutationObserver(cleanup);
+  obs.observe(document.getElementById('entity-modal'), { attributes: true, attributeFilter: ['class'] });
+  setCard(initialId || '');
+}
+
 function openDailyModal(existing = null, forcedAssignee = null) {
   const defaultAssignee = existing ? existing.assignee : forcedAssignee || currentUser.id;
   const html = `
@@ -4448,6 +4581,7 @@ function openDailyModal(existing = null, forcedAssignee = null) {
       <label class="form-label">Tanggal</label>
       <input name="date" type="date" class="input" required value="${existing ? existing.date : selectedDate}" />
     </div>
+    ${wfLinkFieldHTML(existing ? existing.wfCardId : '')}
   `;
 
   openEntityModal(existing ? 'Edit Task Harian' : 'Tambah Task Harian', html, (fd) => {
@@ -4460,6 +4594,7 @@ function openDailyModal(existing = null, forcedAssignee = null) {
         kpiId: fd.get('kpiId') || '',
         scheduledDate: fd.get('date'),
         done: false,
+        ...(fd.get('wfCardId') ? { wfCardId: fd.get('wfCardId') } : {}),
       }, fd.get('assignee')));
       if (existing) removeDailyTask(existing);
       syncToCloudIfConfigured();
@@ -4475,6 +4610,7 @@ function openDailyModal(existing = null, forcedAssignee = null) {
       assigneeFields(existing, fd.get('assignee'));
       existing.date = fd.get('date');
       if (!existing.kpiTaskId && fd.has('kpiId')) existing.kpiId = fd.get('kpiId') || '';
+      if (fd.get('wfCardId')) existing.wfCardId = fd.get('wfCardId'); else delete existing.wfCardId;
     } else {
       appState.dailyTasks.push(assigneeFields({
         id: uid('dy'),
@@ -4484,6 +4620,7 @@ function openDailyModal(existing = null, forcedAssignee = null) {
         kpiId: fd.get('kpiId') || '',
         done: false,
         isRoutine: false,
+        ...(fd.get('wfCardId') ? { wfCardId: fd.get('wfCardId') } : {}),
       }, fd.get('assignee')));
     }
     syncToCloudIfConfigured();
@@ -4494,6 +4631,7 @@ function openDailyModal(existing = null, forcedAssignee = null) {
     renderDailyTasks();
     showToast('Task harian dihapus');
   } : null);
+  wfLinkWire(existing ? existing.wfCardId : '');
 }
 
 function openWeeklyModal(existing = null, forcedAssignee = null, forcedKpiId = '', forcedDate = '') {

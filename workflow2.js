@@ -450,6 +450,11 @@
           <div class="w2-row"><span>Pengerja</span><b>${esc((card.workers || []).map(wfPersonName).filter(Boolean).join(', ') || '—')}</b></div>
           ${isNew ? '' : `<div class="w2-row"><span>Aktivitas terakhir</span><b class="${stale(card) ? 'late' : ''}">${stale(card) ? `<i class="w2-dot"></i>${staleN} hari lalu` : staleN < 1 ? 'hari ini' : staleN + ' hari lalu'}</b></div>`}
           <div class="w2-row"><span>Brief</span><b class="${mis.length ? 'warn' : 'okc'}">${REQ.length - mis.length}/${REQ.length}${mis.length ? ' · kurang: ' + esc(mis.join(', ')) : ' ✓'}</b></div></div>
+        ${isNew ? '' : (() => {
+          const tl = [...(appState.dailyTasks || []), ...(appState.weeklyTasks || [])].filter((t) => !t.removed && t.wfCardId === card.id);
+          if (!tl.length) return '';
+          return `<div class="w2-box"><h4>📌 Task terkait (${tl.length})</h4>${tl.slice(0, 12).map((t) => `<div class="w2-row"><span>${t.done ? '✅' : '▫️'} ${esc(t.title)}</span><b>${esc(wfPersonName(t.assignee) || '—')}${t.date || t.scheduledDate ? ' · ' + esc(fmtDate(t.date || t.scheduledDate)) : ''}</b></div>`).join('')}</div>`;
+        })()}
         ${isNew ? '' : `<div class="w2-box"><h4>Thumbnail</h4><div class="w2-thcur">${thumbFile(card) ? `<img src="${esc(imgSrc(thumbFile(card), 300))}" alt="" referrerpolicy="no-referrer" />` : '<span class="w2-muted">Belum ada gambar. Unggah di tab File.</span>'}${imgFiles(card).length > 1 ? `<button type="button" class="w2-btn sm" data-a="thall">${showTh ? 'Tutup' : 'Ganti thumbnail'}</button>` : ''}</div>${showTh ? `<div class="w2-thgrid" style="margin-top:8px">${imgFiles(card).map((f) => `<button type="button" class="w2-thopt ${thumbFile(card) && thumbFile(card).id === f.id ? 'on' : ''}" data-th="${esc(f.id)}" title="${esc(f.name)}"><img src="${esc(imgSrc(f, 160))}" alt="" referrerpolicy="no-referrer" /></button>`).join('')}</div>` : ''}</div>`}`;
 
       const toggleChip = (arr, v, attr) => `<button type="button" class="w2-chp ${arr.includes(v) ? 'on' : ''}" ${attr}="${esc(v)}" ${dis}>${esc(v)}</button>`;
@@ -1007,6 +1012,10 @@
   }
 
   /* ---------- pasang ---------- */
+  window.wfLinkStatus = function (c) {
+    const s = stat(c);
+    return { done: s === 'done', label: s === 'new' ? 'Baru' : s === 'queue' ? 'Antrian' : s === 'wip' ? stageTitle(c) : 'Selesai', due: c.due || '' };
+  };
   window.renderWorkflow = renderWf2;
   window.openCardModal = function (existing, tab) { openCard(existing || null, tab); };
   window.openStageModal = function () { showToast('Tahap diatur di ⚙ Pengaturan'); };
