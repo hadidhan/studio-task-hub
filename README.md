@@ -69,6 +69,9 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v70
+- Perbaikan: file di kartu Workflow (tab File dan slot di Brief) kembali urut **terbaru di atas**, terlama di bawah.
+
 ### v69
 - Pengaturan → Anggota & Password Tim: kalau perangkat dalam Mode Lokal, muncul peringatan cara menyambung ke database tim (sebelumnya daftar anggota kosong tanpa penjelasan).
 
