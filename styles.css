@@ -2560,3 +2560,12 @@ body:has(> .w2-ov) .chat-panel { bottom:auto; top:calc(50% - 280px); right:56px;
 .wfl-item span { color:var(--text-secondary); opacity:1; font-size:.78rem; white-space:nowrap; }
 .wfl-item:hover, .wfl-item.on { background:rgba(124,92,255,.12); }
 .wfl-empty { padding:10px 12px; font-size:.82rem; color:var(--text-secondary); }
+
+/* Cegah teks keluar dari kartu task (judul panjang, chip kartu Workflow, layar kecil / zoom besar) */
+.task-card, .poker-item { min-width: 0; max-width: 100%; }
+.task-check-wrap { min-width: 0; }
+.task-check-wrap > div { min-width: 0; flex: 1 1 auto; }
+.task-title, .task-desc, .poker-item-title, .poker-item-sub { overflow-wrap: anywhere; word-break: normal; }
+.wfl-chip { display: inline-block; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; text-align: left; border-radius: 14px; overflow-wrap: anywhere; }
+.task-card-meta { flex-wrap: wrap; row-gap: 8px; }
+.task-meta-left, .task-actions { min-width: 0; flex-wrap: wrap; }
