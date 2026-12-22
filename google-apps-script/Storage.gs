@@ -1,5 +1,5 @@
 /**
- * Studio Task Hub — Penyimpanan File per Market (Storage.gs v4: tambah aksi 'thumb' agar gambar ikut tergambar di kanvas ekspor PDF)
+ * Studio Task Hub — Penyimpanan File per Market (Storage.gs v5: unggah file besar langsung dari aplikasi — aksi 'startUpload' & 'finishUpload')
  *
  * Satu salinan skrip ini dipasang di AKUN GOOGLE TIAP MARKET, sehingga file masuk ke
  * Google Drive milik market itu sendiri (ruang penyimpanan terpisah-pisah).
@@ -19,7 +19,8 @@
  * lalu Deploy → Kelola deployment → ✏️ → Versi: Versi baru → Deploy.
  *
  * Catatan: file diatur "siapa saja dengan link bisa melihat" supaya tombol link dan pratinjau
- * gambar bisa dibuka anggota tim tanpa akun khusus. Batas unggah ± 18 MB per file.
+ * gambar bisa dibuka anggota tim tanpa akun khusus. File ≤ 18 MB dikirim lewat skrip ini;
+ * file lebih besar dikirim langsung dari aplikasi ke Drive (unggah bertahap), skrip ini hanya membuka sesinya.
  */
 
 const SECRET = 'GANTI-DENGAN-KATA-SANDI-KAMU';
@@ -52,7 +53,7 @@ function izinkan() {
 }
 
 function doGet() {
-  return json_({ ok: true, service: 'studio-task-hub-storage', version: 4 });
+  return json_({ ok: true, service: 'studio-task-hub-storage', version: 5 });
 }
 
 function doPost(e) {
@@ -94,6 +95,29 @@ function doPost(e) {
       if (!blob && /^image\//.test(file.getMimeType()) && file.getSize() < 6 * 1024 * 1024) blob = file.getBlob();
       if (!blob) return json_({ ok: false, error: 'Pratinjau gambar tidak tersedia.' });
       return json_({ ok: true, mime: blob.getContentType() || 'image/png', data: Utilities.base64Encode(blob.getBytes()) });
+    }
+    if (req.action === 'startUpload') {
+      // sesi unggah bertahap (resumable) Drive: browser mengirim isi file langsung ke Google, tanpa batas 18 MB
+      const folder = getFolder_(rootFolder_(), safeName_(req.folder || 'Umum'));
+      const size = Number(req.size) || 0;
+      const headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': String(req.mime || 'application/octet-stream') };
+      if (size) headers['X-Upload-Content-Length'] = String(size);
+      if (req.origin) headers.Origin = String(req.origin);
+      const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size', {
+        method: 'post', contentType: 'application/json; charset=UTF-8', headers: headers, muteHttpExceptions: true,
+        payload: JSON.stringify({ name: safeName_(req.name), parents: [folder.getId()] }),
+      });
+      const loc = r.getHeaders()['Location'] || r.getHeaders()['location'];
+      if (r.getResponseCode() !== 200 || !loc) return json_({ ok: false, error: 'Gagal membuka sesi unggah (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200) });
+      return json_({ ok: true, uploadUrl: loc, folderUrl: folder.getUrl() });
+    }
+    if (req.action === 'finishUpload') {
+      const file = DriveApp.getFileById(String(req.id || ''));
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      const id = file.getId();
+      return json_({ ok: true, id: id, name: file.getName(), size: file.getSize(),
+        url: 'https://drive.google.com/file/d/' + id + '/view', thumb: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200',
+        folderUrl: file.getParents().hasNext() ? file.getParents().next().getUrl() : '' });
     }
     if (req.action === 'upload') {
       const bytes = Utilities.base64Decode(String(req.data || ''));

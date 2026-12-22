@@ -234,6 +234,44 @@
     return m ? `https://drive.google.com/thumbnail?id=${m[1] || m[2]}&sz=w${sz || 400}` : '';
   }
   const imgFiles = (c) => wfFilesOf(c).filter(isImg);
+
+  /* ---------- pratinjau & unduh file langsung di aplikasi ---------- */
+  const driveId = (f) => { const m = /\/d\/([\w-]+)|[?&]id=([\w-]+)/.exec((f && f.url) || ''); return m ? m[1] || m[2] : ''; };
+  const dlUrl = (f) => { const id = driveId(f); return id ? `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t` : f.url || f.src || '#'; };
+  const isVid = (f) => /\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name || '');
+  function previewFile(list, idx) {
+    let i = Math.max(0, idx);
+    const o = document.createElement('div');
+    o.className = 'fv-ov';
+    document.body.appendChild(o);
+    const close = () => { window.removeEventListener('keydown', key, true); o.remove(); };
+    const go = (d) => { i = (i + d + list.length) % list.length; draw(); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'ArrowRight' && list.length > 1) { e.preventDefault(); e.stopPropagation(); go(1); }
+      else if (e.key === 'ArrowLeft' && list.length > 1) { e.preventDefault(); e.stopPropagation(); go(-1); }
+    };
+    window.addEventListener('keydown', key, true); // window: berjalan sebelum penutup popup kartu
+    function draw() {
+      const f = list[i], id = driveId(f);
+      let body;
+      if (isImg(f)) body = `<img class="fv-img" src="${esc(f.src || (id ? `https://drive.google.com/thumbnail?id=${id}&sz=w2400` : f.url))}" alt="" referrerpolicy="no-referrer" />`;
+      else if (id) body = `<iframe class="fv-frame" src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      else body = `<div class="fv-none"><span>${wfFileIcon(f.name)}</span><p>Pratinjau tidak tersedia untuk link ini.</p><a class="w2-btn" href="${esc(f.url)}" target="_blank" rel="noopener">↗ Buka link</a></div>`;
+      o.innerHTML = `<div class="fv-top"><div class="fv-name"><b>${esc(f.name || 'File')}</b><small>${esc([fmtFileSize(f.size), list.length > 1 ? `${i + 1} / ${list.length}` : ''].filter(Boolean).join(' · '))}</small></div>
+        <a class="w2-btn go sm" href="${esc(dlUrl(f))}" target="_blank" rel="noopener" title="Unduh file asli">⬇ Unduh</a>${id ? `<a class="w2-btn sm" href="${esc(f.url)}" target="_blank" rel="noopener" title="Buka di Google Drive">↗ Drive</a>` : ''}<button type="button" class="fv-x" title="Tutup (Esc)">✕</button></div>
+        <div class="fv-body">${list.length > 1 ? '<button type="button" class="fv-nav prev" title="Sebelumnya (←)">‹</button>' : ''}<div class="fv-stage">${body}</div>${list.length > 1 ? '<button type="button" class="fv-nav next" title="Berikutnya (→)">›</button>' : ''}</div>`;
+      o.querySelector('.fv-x').addEventListener('click', close);
+      o.querySelector('.fv-nav.prev')?.addEventListener('click', () => go(-1));
+      o.querySelector('.fv-nav.next')?.addEventListener('click', () => go(1));
+      const im = o.querySelector('.fv-img');
+      if (im && id) im.onerror = () => { if (!im.dataset.f) { im.dataset.f = 1; im.src = `https://lh3.googleusercontent.com/d/${id}=w2400`; } };
+      if (im) im.addEventListener('click', () => im.classList.toggle('zoom'));
+    }
+    o.addEventListener('pointerdown', (e) => { if (e.target === o || e.target.classList.contains('fv-body') || e.target.classList.contains('fv-stage')) close(); });
+    draw();
+  }
+  window.wfPreviewFile = previewFile;
   function thumbFile(c) { const all = imgFiles(c); return all.find((f) => f.id === c.thumb) || all[all.length - 1] || null; }
   function thumbHTML(c) {
     const f = thumbFile(c);
@@ -471,7 +509,7 @@
           ${ed ? '<button type="button" class="w2-btn sm" data-a="adddet">＋ Tambah detail</button>' : ''}</div>
         <div class="w2-f"><label>Catatan & referensi *</label><textarea class="textarea" data-f="desc" rows="3" ${dis} placeholder="Deskripsi karakter, warna, referensi, permintaan khusus…">${esc(card.desc || '')}</textarea></div>
         ${isNew ? '' : `<div class="w2-f"><label>Referensi & file <span class="w2-muted">— seret, klik ＋, atau tempel (Ctrl+V) di mana saja di kartu</span></label>
-          <div class="w2-slot" id="w2-slot">${wfFilesOf(card).slice(0, 11).map((f) => `<a class="w2-slot-it" href="${esc(f.url || f.src || '#')}" target="_blank" rel="noopener" title="${esc(f.name)}">${isImg(f) ? `<img src="${esc(imgSrc(f, 200))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}<small>${esc(f.name)}</small></span>`}</a>`).join('')}<button type="button" class="w2-slot-add" title="Unggah file">＋<small>Unggah</small></button><input type="file" id="w2-slotin" multiple hidden /></div>
+          <div class="w2-slot" id="w2-slot">${wfFilesOf(card).slice(0, 11).map((f) => `<a class="w2-slot-it" href="${esc(f.url || f.src || '#')}" data-fprev="${esc(f.id)}" title="${esc(f.name)}">${isImg(f) ? `<img src="${esc(imgSrc(f, 200))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}<small>${esc(f.name)}</small></span>`}</a>`).join('')}<button type="button" class="w2-slot-add" title="Unggah file">＋<small>Unggah</small></button><input type="file" id="w2-slotin" multiple hidden /></div>
           <div class="w2-muted w2-upmsg">${esc(upMsg)}</div>${wfFilesOf(card).length > 11 ? `<button type="button" class="w2-btn sm" data-tab="file">Lihat semua ${wfFilesOf(card).length} file →</button>` : ''}</div>`}
         <div class="w2-two"><div class="w2-f"><label>Kontak client</label><input class="input" data-f="contact" value="${esc(card.contact || '')}" ${dis} placeholder="Discord / email" /></div>
           <div class="w2-f"><label>PIC</label><select class="select" data-f="pic" ${dis}>${(appState.users || []).map((u) => `<option value="${esc(u.id)}" ${card.pic === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div></div>
@@ -503,7 +541,7 @@
         const who = f.by ? wfPersonName(f.by) || '' : '';
         const meta = [who, f.at ? fmtTime(f.at) : '', fmtFileSize(f.size)].filter(Boolean).join(' · ');
         const canDel = f.legacy ? ed : f.by === currentUser.id || isKoordinator();
-        return `<div class="w2-file"><a class="w2-fth" href="${esc(f.url)}" target="_blank" rel="noopener">${isImg(f) ? `<img src="${esc(imgSrc(f, 160))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}</span>`}</a><div class="w2-fm"><a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.name)}</b></a><small>${f.linkedFrom ? '♻ dari order sebelumnya · ' : ''}${esc(meta)}</small></div>${canDel ? `<button type="button" class="w2-dx" data-fdel="${esc(f.id)}" data-legacy="${f.legacy ? 1 : 0}" title="Hapus dari kartu">✕</button>` : ''}</div>`;
+        return `<div class="w2-file"><button type="button" class="w2-fth" data-fprev="${esc(f.id)}" title="Lihat">${isImg(f) ? `<img src="${esc(imgSrc(f, fileView === 'grid' ? 400 : 160))}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span>${wfFileIcon(f.name)}</span>`}${isVid(f) ? '<i class="w2-play">▶</i>' : ''}</button><div class="w2-fm"><button type="button" class="w2-fname" data-fprev="${esc(f.id)}"><b>${esc(f.name)}</b></button><small>${f.linkedFrom ? '♻ dari order sebelumnya · ' : ''}${esc(meta)}</small></div><span class="w2-fact"><button type="button" class="w2-fa" data-fprev="${esc(f.id)}" title="Lihat">👁</button><a class="w2-fa" href="${esc(dlUrl(f))}" target="_blank" rel="noopener" title="Unduh">⬇</a></span>${canDel ? `<button type="button" class="w2-dx" data-fdel="${esc(f.id)}" data-legacy="${f.legacy ? 1 : 0}" title="Hapus dari kartu">✕</button>` : ''}</div>`;
       };
       const fileTab = `<div class="w2-fdrop" id="w2-fdrop" tabindex="0" role="button"><b>⬆ Seret banyak file ke sini</b><span>atau klik untuk memilih (bisa banyak sekaligus)</span><input type="file" id="w2-fin" multiple hidden /></div><div class="w2-actions" style="margin:8px 0 6px"><button type="button" class="w2-btn" id="w2-ffold">📁 Folder Drive</button><button type="button" class="w2-btn" id="w2-fsync">🔄 Cek isi Drive</button><button type="button" class="w2-btn" id="w2-flink">🔗 Tempel link</button><span class="w2-sp"></span><span class="w2-seg"><button type="button" class="${fileView === 'list' ? 'on' : ''}" data-fview="list" title="Daftar">☰</button><button type="button" class="${fileView === 'grid' ? 'on' : ''}" data-fview="grid" title="Grid thumbnail besar">▦</button></span>${ordersOf(card).length > 1 ? '<button type="button" class="w2-btn" id="w2-fprev">♻ Ambil dari order sebelumnya</button>' : ''}</div><div id="w2-fmsg" class="w2-muted w2-upmsg">${esc(upMsg)}</div><div class="w2-files ${fileView === 'grid' ? 'grid' : ''}">${wfFilesOf(card).map(fileRow).join('') || '<p class="w2-muted">Belum ada file. Seret ke kotak di atas atau tempel (Ctrl+V).</p>'}</div>`;
 
@@ -575,6 +613,10 @@
       const q = (sel) => ov.querySelectorAll(sel);
       q('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(); }));
       q('[data-stab]').forEach((b) => b.addEventListener('click', () => { sideTab = b.dataset.stab; draw(); }));
+      q('[data-fprev]').forEach((b) => b.addEventListener('click', (e) => {
+        e.preventDefault();
+        const all = wfFilesOf(card); previewFile(all, all.findIndex((f) => f.id === b.dataset.fprev));
+      }));
       // field teks: simpan saat selesai (change), tanpa redraw saat mengetik
       q('input[data-f], textarea[data-f]').forEach((el) => {
         el.addEventListener('input', () => { card[el.dataset.f] = el.value; if (el.dataset.f === 'title') ov.querySelector('.w2-title').textContent = el.value || 'Order baru'; softSave(); });
@@ -972,7 +1014,7 @@
       const end = (id, anc, x, y) => { if (id) { const r = rect.get(id); return r ? { rect: r, anc } : null; } return x === undefined ? null : { pt: { x, y } }; };
       const A = end(a.from, a.fa, a.x1, a.y1), B = end(a.to, a.ta, a.x2, a.y2);
       if (!A || !B) return;
-      const geo = cvArrowGeom(A, B, a.bend), p1 = geo.p1, p2 = geo.p2;
+      const geo = cvArrowGeom(A, B, a.bend, a.bendU), p1 = geo.p1, p2 = geo.p2;
       g.setLineDash(a.dash ? [9, 7] : []);
       g.beginPath(); g.moveTo(p1.x, p1.y); if (a.bend) g.quadraticCurveTo(geo.c.x, geo.c.y, p2.x, p2.y); else g.lineTo(p2.x, p2.y); g.stroke();
       g.setLineDash([]);

@@ -69,6 +69,11 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v79
+- Kartu Workflow: file bisa **dilihat langsung di aplikasi** (gambar besar, video, PDF, dll. lewat pratinjau Drive di dalam aplikasi; ← → untuk pindah file) dan **diunduh langsung** (⬇) tanpa membuka Drive.
+- **Unggah file besar langsung dari kartu** (di atas 18 MB): dikirim bertahap langsung ke Drive market. Butuh **Storage.gs v5** di akun market.
+- Kanvas Brief: gambar PNG **transparan** (tanpa latar putih). Titik lengkung panah bisa digeser bebas, termasuk ke dekat ujung.
+
 ### v78
 - **Hari berganti jam 06.00**: sebelum jam 6 pagi masih dihitung hari kemarin, jadi task kemarin masih bisa diselesaikan.
 - Task yang belum selesai kini **pindah** ke hari berikutnya sebagai task yang sama (tidak membuat salinan baru), dengan tanda "↪ lanjutan dari … · hari ke-N". Salinan lama dari versi sebelumnya otomatis digabung jadi satu.

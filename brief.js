@@ -468,22 +468,26 @@ function cvEdgePoint(r, tx, ty) {
  * anc = titik tetap di tepi kartu (pecahan 0..1 dari kotak); tanpa anc = otomatis ke tepi terdekat.
  * bend = lengkung (px, tegak lurus garis); titik tengah lengkung = mid.
  */
-function cvArrowGeom(A, B, bend) {
+function cvArrowGeom(A, B, bend, u) {
+  // bend = jarak tegak lurus titik lengkung dari garis; u = posisi titik lengkung di sepanjang garis (0..1, default tengah)
   const ctr = (E) => (E.rect ? { x: E.rect.x + E.rect.w / 2, y: E.rect.y + E.rect.h / 2 } : E.pt);
   const fix = (E) => (E.rect && E.anc ? { x: E.rect.x + E.anc.x * E.rect.w, y: E.rect.y + E.anc.y * E.rect.h } : null);
   bend = bend || 0;
+  u = u == null ? 0.5 : Math.max(0.08, Math.min(0.92, u));
   let p1 = fix(A) || ctr(A), p2 = fix(B) || ctr(B);
   const ctl = () => {
-    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+    const len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
     const nx = -(p2.y - p1.y) / len, ny = (p2.x - p1.x) / len;
-    return { x: mx + nx * bend * 2, y: my + ny * bend * 2, mx, my, nx, ny };
+    const hx = p1.x + (p2.x - p1.x) * u + nx * bend, hy = p1.y + (p2.y - p1.y) * u + ny * bend; // titik yang dilewati kurva
+    const k = 2 * u * (1 - u);
+    return { x: (hx - (1 - u) * (1 - u) * p1.x - u * u * p2.x) / k, y: (hy - (1 - u) * (1 - u) * p1.y - u * u * p2.y) / k, hx, hy, nx, ny };
   };
   let c = ctl();
   const tA = bend ? c : p2, tB = bend ? c : p1;
   if (A.rect && !A.anc) p1 = cvEdgePoint(A.rect, tA.x, tA.y);
   if (B.rect && !B.anc) p2 = cvEdgePoint(B.rect, tB.x, tB.y);
   c = ctl();
-  const mid = { x: c.mx + c.nx * bend, y: c.my + c.ny * bend };
+  const mid = { x: c.hx, y: c.hy };
   const d = bend ? `M${p1.x},${p1.y} Q${c.x},${c.y} ${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p2.x},${p2.y}`;
   return { p1, p2, c, mid, d };
 }
@@ -523,7 +527,7 @@ function cvRenderArrows() {
   cvHere().filter((i) => i.type === 'arrow').forEach((a) => {
     const [A, B] = cvArrowEnds(a);
     if (!A || !B) return;
-    const geo = cvArrowGeom(A, B, a.bend);
+    const geo = cvArrowGeom(A, B, a.bend, a.bendU);
     const { p1, p2 } = geo;
     const sel = cv.sel.has(a.id);
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -611,11 +615,15 @@ function cvStartArrowBend(e, a) {
     ev.preventDefault();
     const [A, B] = cvArrowEnds(a); if (!A || !B) return;
     const g0 = cvArrowGeom(A, B, 0), P = cvToWorld(ev.clientX, ev.clientY);
-    const len = Math.hypot(g0.p2.x - g0.p1.x, g0.p2.y - g0.p1.y) || 1;
-    const nx = -(g0.p2.y - g0.p1.y) / len, ny = (g0.p2.x - g0.p1.x) / len;
-    let b = Math.round((P.x - (g0.p1.x + g0.p2.x) / 2) * nx + (P.y - (g0.p1.y + g0.p2.y) / 2) * ny);
+    const dx = g0.p2.x - g0.p1.x, dy = g0.p2.y - g0.p1.y, len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    // posisi di sepanjang garis (bebas digeser ke dekat ujung) + jarak tegak lurus
+    let uu = ((P.x - g0.p1.x) * dx + (P.y - g0.p1.y) * dy) / (len * len);
+    uu = Math.max(0.08, Math.min(0.92, uu));
+    let b = Math.round((P.x - g0.p1.x) * nx + (P.y - g0.p1.y) * ny);
     if (Math.abs(b) < 8 / cv.scale) b = 0;
-    if (b) a.bend = b; else delete a.bend;
+    if (b) { a.bend = b; if (Math.abs(uu - 0.5) > 0.03) a.bendU = +uu.toFixed(3); else delete a.bendU; }
+    else { delete a.bend; delete a.bendU; }
     cvRenderArrows();
   };
   const up = () => {
@@ -788,10 +796,11 @@ function cvCtxAction(a) {
     const r = items[0]; cvPush();
     [r.from, r.to] = [r.to, r.from]; [r.x1, r.x2] = [r.x2, r.x1]; [r.y1, r.y2] = [r.y2, r.y1]; [r.fa, r.ta] = [r.ta, r.fa];
     if (r.bend) r.bend = -r.bend;
+    if (r.bendU != null) r.bendU = +(1 - r.bendU).toFixed(3);
     ['from', 'to', 'x1', 'x2', 'y1', 'y2', 'fa', 'ta'].forEach((k) => { if (r[k] === undefined) delete r[k]; });
     cvSave(); cvRender(); return;
   }
-  if (a === 'curve' && items[0]) { cvPush(); if (items[0].bend) delete items[0].bend; else items[0].bend = 50; cvSave(); cvRender(); return; }
+  if (a === 'curve' && items[0]) { cvPush(); if (items[0].bend) { delete items[0].bend; delete items[0].bendU; } else items[0].bend = 50; cvSave(); cvRender(); return; }
   if (a === 'dash' && items[0]) { cvPush(); items[0].dash = !items[0].dash; cvSave(); cvRender(); return; }
   if (a === 'size') { const it = items[0]; cvPush(); it.size = it.size === 's' ? 'm' : it.size === 'm' ? 'l' : it.size === 'l' ? 'xl' : 's'; cvSave(); cvRender(); return; }
   if (a === 'front' || a === 'back') {

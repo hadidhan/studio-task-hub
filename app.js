@@ -3767,7 +3767,7 @@ async function wfUploadMany(card, files, onStep) {
     while (list.length) {
       const f = list.shift();
       try {
-        const up = await uploadToMarket(card.marketId, f, wfFolderOf(card));
+        const up = await uploadToMarket(card.marketId, f, wfFolderOf(card), (p) => { if (onStep) onStep(done, total, `${f.name} ${Math.round(p * 100)}%`); });
         wfRegisterUpload(card, up, f.size);
       } catch (err) { failed.push(`${f.name}: ${err.message}`); }
       done++;
@@ -4339,10 +4339,36 @@ function fileToBase64(file) {
   });
 }
 
-async function uploadToMarket(marketId, file, folder) {
+/** file besar: buka sesi di skrip penyimpanan, lalu kirim isi file langsung ke Drive per potongan 8 MB */
+const BIG_CHUNK = 8 * 1024 * 1024; // kelipatan 256 KB
+async function uploadBigToMarket(mk, file, folder, onProgress) {
+  let ses;
+  try {
+    ses = await storageCall(mk, { action: 'startUpload', name: file.name || 'file', mime: file.type || 'application/octet-stream', size: file.size, folder, origin: location.origin });
+  } catch (err) {
+    if (/tidak dikenal/i.test(err.message)) throw new Error(`${file.name}: lebih dari 18 MB — perbarui Storage.gs market ke v5 agar file besar bisa diunggah dari aplikasi.`);
+    throw err;
+  }
+  let off = 0, res = null;
+  while (off < file.size) {
+    const end = Math.min(file.size, off + BIG_CHUNK);
+    let r;
+    try {
+      r = await fetch(ses.uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${off}-${end - 1}/${file.size}` }, body: file.slice(off, end) });
+    } catch (e) { throw new Error(`${file.name}: koneksi ke Drive terputus di ${Math.round((off / file.size) * 100)}%. Coba lagi.`); }
+    if (r.status === 308) { const rg = r.headers.get('Range'); off = rg ? Number(rg.split('-')[1]) + 1 : end; }
+    else if (r.ok) { res = await r.json().catch(() => null); off = file.size; }
+    else throw new Error(`${file.name}: Drive menolak unggahan (${r.status}).`);
+    if (onProgress) onProgress(Math.min(1, off / file.size));
+  }
+  if (!res || !res.id) throw new Error(`${file.name}: unggahan selesai tetapi ID file tidak diterima.`);
+  return storageCall(mk, { action: 'finishUpload', id: res.id });
+}
+
+async function uploadToMarket(marketId, file, folder, onProgress) {
   const mk = getMarkets().find((m) => m.id === marketId);
   if (!mk || !mk.storageUrl) throw new Error('Pilih market yang sudah punya penyimpanan (Pengaturan → Market).');
-  if (file.size > STORAGE_MAX_BYTES) throw new Error(`${file.name}: lebih dari 18 MB. Unggah lewat Drive lalu tempel linknya.`);
+  if (file.size > STORAGE_MAX_BYTES) return uploadBigToMarket(mk, file, folder, onProgress);
   const data = await fileToBase64(file);
   return storageCall(mk, { action: 'upload', name: file.name || 'file', mime: file.type || 'application/octet-stream', folder, data });
 }
@@ -4368,8 +4394,10 @@ async function compressForInline(file) {
       c.width = Math.max(1, Math.round(img.naturalWidth * k));
       c.height = Math.max(1, Math.round(img.naturalHeight * k));
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      const png = /png|webp|gif/i.test(file.type || '');
       ctx.drawImage(img, 0, 0, c.width, c.height);
+      if (png) { const p = c.toDataURL('image/png'); if (p.length <= 90000) return { src: p, w: c.width, h: c.height }; } // tetap transparan bila muat
+      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       const out = c.toDataURL('image/jpeg', q);
       if (out.length <= 90000) return { src: out, w: c.width, h: c.height };
       max = Math.round(max * 0.8); q = Math.max(0.45, q - 0.06);
