@@ -1,8 +1,9 @@
 /**
- * Studio Task Hub — Penyimpanan File per Market (Storage.gs v5: unggah file besar langsung dari aplikasi — aksi 'startUpload' & 'finishUpload')
+ * Studio Task Hub — Penyimpanan File (Storage.gs v6: satu penyimpanan untuk semua market, bisa beberapa Drive;
+ *   aksi 'quota' untuk sisa ruang, folder bertingkat "Market/Client", unggah file besar langsung)
  *
- * Satu salinan skrip ini dipasang di AKUN GOOGLE TIAP MARKET, sehingga file masuk ke
- * Google Drive milik market itu sendiri (ruang penyimpanan terpisah-pisah).
+ * Satu salinan skrip ini dipasang di tiap akun Google yang dipakai sebagai penyimpanan (Drive 1, Drive 2, …).
+ * Semua market memakai daftar Drive yang sama; kalau Drive 1 hampir penuh, aplikasi otomatis pindah ke Drive 2.
  *
  * Cara pasang (di akun Google market):
  * 1. Buka script.google.com → Proyek baru → hapus isi editor, tempel SELURUH file ini.
@@ -13,9 +14,9 @@
  *      Jalankan sebagai: Saya (akun market)
  *      Yang memiliki akses: Siapa saja
  * 5. Salin URL Aplikasi Web (…/exec).
- * 6. Di Studio Task Hub: Pengaturan → Market → isi "URL Penyimpanan" dan "Kata sandi penyimpanan".
+ * 6. Di Studio Task Hub: Pengaturan → 📦 Penyimpanan File → + Tambah Drive → isi URL dan kata sandi → Tes → Simpan.
  *
- * Kalau file ini diperbarui: jalankan `izinkan` sekali lagi (v4 butuh izin "terhubung ke layanan eksternal"),
+ * Kalau file ini diperbarui: jalankan `izinkan` sekali lagi (butuh izin "terhubung ke layanan eksternal"),
  * lalu Deploy → Kelola deployment → ✏️ → Versi: Versi baru → Deploy.
  *
  * Catatan: file diatur "siapa saja dengan link bisa melihat" supaya tombol link dan pratinjau
@@ -40,6 +41,19 @@ function getFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
+/** folder bertingkat: "Ameiro/Mina (Order 2)" → Ameiro › Mina (Order 2) */
+function folderPath_(path) {
+  let f = rootFolder_();
+  String(path || 'Umum').split('/').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { f = getFolder_(f, safeName_(n)); });
+  return f;
+}
+function findPath_(path) {
+  let f = rootFolder_();
+  const parts = String(path || 'Umum').split('/').map(function (x) { return x.trim(); }).filter(Boolean);
+  for (let i = 0; i < parts.length; i++) { const it = f.getFoldersByName(safeName_(parts[i])); if (!it.hasNext()) return null; f = it.next(); }
+  return f;
+}
+
 function rootFolder_() {
   const it = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);
@@ -49,11 +63,12 @@ function rootFolder_() {
 function izinkan() {
   const root = rootFolder_();
   UrlFetchApp.fetch('https://www.google.com/generate_204', { muteHttpExceptions: true }); // memicu izin UrlFetch (v4)
+  Logger.log('Akun: ' + Session.getEffectiveUser().getEmail() + ' · terpakai ' + Math.round(DriveApp.getStorageUsed() / 1048576) + ' MB');
   Logger.log('Izin Drive OK. Folder: ' + root.getUrl());
 }
 
 function doGet() {
-  return json_({ ok: true, service: 'studio-task-hub-storage', version: 5 });
+  return json_({ ok: true, service: 'studio-task-hub-storage', version: 6 });
 }
 
 function doPost(e) {
@@ -65,13 +80,17 @@ function doPost(e) {
       return json_({ ok: true, folder: root.getUrl() });
     }
     if (req.action === 'folder') {
-      const f = getFolder_(rootFolder_(), safeName_(req.folder || 'Umum'));
+      const f = folderPath_(req.folder);
       return json_({ ok: true, folderUrl: f.getUrl() });
     }
+    if (req.action === 'quota') {
+      // sisa ruang Drive akun ini (limit 0 / -1 = tanpa batas)
+      return json_({ ok: true, used: DriveApp.getStorageUsed(), limit: DriveApp.getStorageLimit(), email: Session.getEffectiveUser().getEmail() });
+    }
     if (req.action === 'list') {
-      const it = rootFolder_().getFoldersByName(safeName_(req.folder || 'Umum'));
-      if (!it.hasNext()) return json_({ ok: true, files: [] });
-      const fi = it.next().getFiles();
+      const fold = findPath_(req.folder);
+      if (!fold) return json_({ ok: true, files: [] });
+      const fi = fold.getFiles();
       const files = [];
       while (fi.hasNext() && files.length < 500) {
         const f = fi.next();
@@ -98,7 +117,7 @@ function doPost(e) {
     }
     if (req.action === 'startUpload') {
       // sesi unggah bertahap (resumable) Drive: browser mengirim isi file langsung ke Google, tanpa batas 18 MB
-      const folder = getFolder_(rootFolder_(), safeName_(req.folder || 'Umum'));
+      const folder = folderPath_(req.folder);
       const size = Number(req.size) || 0;
       const headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': String(req.mime || 'application/octet-stream') };
       if (size) headers['X-Upload-Content-Length'] = String(size);
@@ -123,7 +142,7 @@ function doPost(e) {
       const bytes = Utilities.base64Decode(String(req.data || ''));
       if (!bytes.length) return json_({ ok: false, error: 'File kosong.' });
       if (bytes.length > MAX_BYTES) return json_({ ok: false, error: 'File terlalu besar (maks 18 MB). Unggah lewat Drive lalu tempel linknya.' });
-      const folder = getFolder_(rootFolder_(), safeName_(req.folder || 'Umum'));
+      const folder = folderPath_(req.folder);
       const mime = String(req.mime || 'application/octet-stream');
       const name = safeName_(req.name);
       const file = folder.createFile(Utilities.newBlob(bytes, mime, name));

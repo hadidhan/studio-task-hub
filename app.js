@@ -356,7 +356,36 @@ function migrateMarketData(state) {
 }
 
 function getMarkets() {
-  return appState.markets || [];
+  return (appState.markets || []).filter((m) => m.kind !== 'storage');
+}
+/** Penyimpanan file bersama (Drive 1, Drive 2, …). Disimpan di daftar market dengan kind 'storage' agar ikut tersinkron. */
+function getStorages() {
+  return (appState.markets || []).filter((m) => m.kind === 'storage' && m.storageUrl).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+const storageQuota = {}; // id → { used, limit, at }
+async function storageQuotaOf(st, force) {
+  const q = storageQuota[st.id];
+  if (q && !force && Date.now() - q.at < 10 * 60000) return q;
+  try { const j = await storageCall(st, { action: 'quota' }); storageQuota[st.id] = { used: j.used || 0, limit: j.limit || 0, email: j.email || '', at: Date.now() }; }
+  catch (e) { storageQuota[st.id] = { err: e.message, at: Date.now() }; }
+  return storageQuota[st.id];
+}
+/** Drive pertama yang masih muat untuk file sebesar `size` (sisa ruang minimal 200 MB setelah file masuk) */
+async function pickStorage(size) {
+  const list = getStorages();
+  for (const st of list) {
+    const q = await storageQuotaOf(st);
+    if (q.err) continue;
+    if (!q.limit || q.limit <= 0 || q.limit - q.used - (size || 0) > 200 * 1048576) return st;
+  }
+  if (list.length) throw new Error('Semua Drive penyimpanan penuh atau tidak bisa dihubungi. Tambah Drive baru di Pengaturan → 📦 Penyimpanan File.');
+  return null;
+}
+const hasSharedStorage = () => getStorages().length > 0;
+/** folder Drive untuk kartu di penyimpanan bersama: "Market/Client (Order N)" */
+function wfStoragePath(card) {
+  const mk = getMarkets().find((m) => m.id === card.marketId);
+  return `${(mk && mk.name) || 'Tanpa Market'}/${wfFolderOf(card)}`;
 }
 
 function pickTextColor(hex) {
@@ -2759,6 +2788,44 @@ function saveNotes() {
   syncToCloudIfConfigured();
 }
 
+/* ---------- 📦 Penyimpanan File bersama (Drive 1, Drive 2, …) ---------- */
+let storageDraft = [];
+const fmtGB = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB');
+function renderStorageList() {
+  const box = document.getElementById('storage-list');
+  if (!box) return;
+  const legacy = getMarkets().filter((m) => m.storageUrl);
+  box.innerHTML = storageDraft.map((st, i) => {
+    const q = storageQuota[st.id];
+    const bar = q && !q.err && q.limit > 0 ? `<div class="stg-bar ${q.used / q.limit > 0.9 ? 'full' : ''}"><i style="width:${Math.min(100, (q.used / q.limit) * 100).toFixed(1)}%"></i></div><small>${fmtGB(q.used)} / ${fmtGB(q.limit)} terpakai${q.email ? ' · ' + escapeHTML(q.email) : ''}</small>` : q && q.err ? `<small class="stg-err">❌ ${escapeHTML(q.err)}</small>` : q ? `<small>Tanpa batas${q.email ? ' · ' + escapeHTML(q.email) : ''}</small>` : '<small>Klik Tes untuk melihat sisa ruang</small>';
+    return `<div class="stg-row" data-i="${i}"><div class="stg-head"><b>Drive ${i + 1}</b>${i === 0 ? '<span class="stg-tag">dipakai dulu</span>' : ''}<span class="stg-sp"></span>
+      <button type="button" class="btn btn-ghost btn-sm" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="Naikkan urutan">↑</button><button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus dari daftar (file di Drive tidak terhapus)">Hapus</button></div>
+      <div class="stg-grid"><input class="input" data-k="name" placeholder="Nama (mis. Drive Studio 1)" value="${escapeHTML(st.name || '')}" />
+      <input class="input" data-k="storageUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${escapeHTML(st.storageUrl || '')}" />
+      <div style="display:flex;gap:6px"><input class="input" data-k="storageToken" placeholder="SECRET di Storage.gs" value="${escapeHTML(st.storageToken || '')}" style="flex:1" /><button type="button" class="btn btn-ghost btn-sm" data-test="${i}">Tes</button></div></div>
+      <div class="stg-q">${bar}</div></div>`;
+  }).join('') || `<div class="empty-state">Belum ada Drive bersama. File masih memakai penyimpanan per market (lama).${legacy.length ? '' : ''}</div>`;
+  const imp = document.getElementById('storage-import-btn');
+  if (imp) imp.classList.toggle('hidden', !!storageDraft.length || !legacy.length);
+  box.querySelectorAll('input[data-k]').forEach((el) => el.addEventListener('input', () => { storageDraft[+el.closest('.stg-row').dataset.i][el.dataset.k] = el.value.trim(); }));
+  box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { storageDraft.splice(+b.dataset.del, 1); renderStorageList(); }));
+  box.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.up; [storageDraft[i - 1], storageDraft[i]] = [storageDraft[i], storageDraft[i - 1]]; renderStorageList(); }));
+  box.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', async () => {
+    const st = storageDraft[+b.dataset.test]; b.textContent = '…';
+    try { await storageCall(st, { action: 'ping' }); } catch (e) { storageQuota[st.id] = { err: e.message, at: Date.now() }; renderStorageList(); return; }
+    const q = await storageQuotaOf(st, true);
+    if (q.err && /tidak dikenal/i.test(q.err)) storageQuota[st.id] = { err: 'Tersambung, tapi Storage.gs masih versi lama — perbarui ke v6.', at: Date.now() };
+    renderStorageList();
+  }));
+}
+function saveStorageConfig() {
+  const clean = storageDraft.filter((s) => s.storageUrl).map((s, i) => ({ ...s, kind: 'storage', order: i, name: s.name || `Drive ${i + 1}` }));
+  appState.markets = getMarkets().concat(clean);
+  storageDraft = JSON.parse(JSON.stringify(clean));
+  syncToCloudIfConfigured(); renderStorageList();
+  showToast(clean.length ? `📦 ${clean.length} Drive penyimpanan disimpan — semua market memakai daftar ini` : 'Penyimpanan bersama dikosongkan (kembali per market)');
+}
+
 /* ---------- Pengaturan Market (nama, link, jenis, warna) ---------- */
 let marketConfigDraft = [];
 
@@ -2782,7 +2849,7 @@ function renderMarketConfigList() {
         <div class="form-group" style="grid-column: span 1;"><label class="form-label">Ikon</label><input class="input cfg-icon" maxlength="4" value="${escapeHTML(mk.icon || '')}" placeholder="🛒" /></div>
         <div class="form-group" style="grid-column: span 3;"><label class="form-label">Nama Market</label><input class="input cfg-name" value="${escapeHTML(mk.name)}" placeholder="Contoh: Ko-fi" /></div>
         <div class="form-group" style="grid-column: 1 / -1;"><label class="form-label">Link Market</label><input class="input cfg-url" type="url" value="${escapeHTML(mk.url)}" placeholder="https://..." /></div>
-        <div class="form-group" style="grid-column: 1 / -1;"><label class="form-label">📦 URL Penyimpanan file market ini (opsional)</label><input class="input cfg-storage" type="url" value="${escapeHTML(mk.storageUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></div>
+        <div class="form-group" style="grid-column: 1 / -1;"><label class="form-label">📦 URL Penyimpanan khusus market ini (cara lama — hanya dipakai bila 📦 Penyimpanan File bersama kosong)</label><input class="input cfg-storage" type="url" value="${escapeHTML(mk.storageUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></div>
         <div class="form-group" style="grid-column: 1 / -1;"><label class="form-label">Kata sandi penyimpanan</label>
           <div style="display:flex; gap:6px;"><input class="input cfg-token" type="text" autocomplete="off" value="${escapeHTML(mk.storageToken || '')}" placeholder="SECRET di Storage.gs" style="flex:1" /><button type="button" class="btn btn-ghost btn-sm cfg-storage-test">Tes</button></div>
           <div class="cfg-storage-msg section-subtitle"></div></div>
@@ -2869,7 +2936,7 @@ function saveMarketConfig() {
   const cleaned = marketConfigDraft
     .map((mk) => ({ ...mk, name: (mk.name || '').trim() }))
     .filter((mk) => mk.name);
-  appState.markets = cleaned;
+  appState.markets = cleaned.concat((appState.markets || []).filter((m) => m.kind === 'storage'));
   marketConfigDraft = JSON.parse(JSON.stringify(cleaned));
   syncToCloudIfConfigured();
   renderMarketConfigList();
@@ -2935,6 +3002,10 @@ function renderRoutinesAndSettings() {
   document.getElementById('sheets-url-input').value = getSheetsUrl() || '(belum tersambung — Mode Lokal)';
   document.getElementById('invite-link-input').value = getSheetsUrl() ? inviteLink() : '';
   setSyncStatus(describeLastSync());
+
+  // Penyimpanan file bersama
+  document.getElementById('storage-settings-panel')?.classList.toggle('hidden', !isKoordinator());
+  if (isKoordinator()) { storageDraft = JSON.parse(JSON.stringify(getStorages())); renderStorageList(); }
 
   // Pengaturan Market
   document.getElementById('market-settings-panel').classList.toggle('hidden', !isKoordinator());
@@ -3767,7 +3838,7 @@ async function wfUploadMany(card, files, onStep) {
     while (list.length) {
       const f = list.shift();
       try {
-        const up = await uploadToMarket(card.marketId, f, wfFolderOf(card), (p) => { if (onStep) onStep(done, total, `${f.name} ${Math.round(p * 100)}%`); });
+        const up = await uploadToMarket(card.marketId, f, wfFolderOf(card), (p) => { if (onStep) onStep(done, total, `${f.name} ${Math.round(p * 100)}%`); }, wfStoragePath(card));
         wfRegisterUpload(card, up, f.size);
       } catch (err) { failed.push(`${f.name}: ${err.message}`); }
       done++;
@@ -3783,12 +3854,18 @@ const wfDriveSyncAt = {};
 /** baca isi folder Drive kartu, tambahkan yang belum ada di daftar file kartu */
 async function wfSyncDriveFolder(card, { force = false } = {}) {
   const mk = card.marketId ? getMarkets().find((m) => m.id === card.marketId) : null;
-  if (!mk || !mk.storageUrl) return { added: 0, nostore: true };
+  // semua tempat file kartu ini bisa berada: tiap Drive bersama + penyimpanan market lama
+  const spots = getStorages().map((st) => [st, wfStoragePath(card)]);
+  if (mk && mk.storageUrl) spots.push([mk, wfFolderOf(card)]);
+  if (!spots.length) return { added: 0, nostore: true };
   if (!force && Date.now() - (wfDriveSyncAt[card.id] || 0) < 45000) return { added: 0 };
   wfDriveSyncAt[card.id] = Date.now();
-  let res;
-  try { res = await storageCall(mk, { action: 'list', folder: wfFolderOf(card) }); }
-  catch (err) { return { added: 0, error: err.message, outdated: /tidak dikenal/i.test(err.message) }; }
+  const res = { files: [] }; let lastErr = null, outdated = false;
+  for (const [ep, folder] of spots) {
+    try { const r = await storageCall(ep, { action: 'list', folder }); res.files.push(...(r.files || [])); }
+    catch (err) { lastErr = err.message; if (/tidak dikenal/i.test(err.message)) outdated = true; }
+  }
+  if (!res.files.length && lastErr) return { added: 0, error: lastErr, outdated };
   const known = new Set((appState.wfFiles || []).filter((f) => f.cardId === card.id).map((f) => driveIdOf(f.url)).filter(Boolean));
   let added = 0;
   (res.files || []).forEach((f) => {
@@ -3859,6 +3936,15 @@ function wfWireUpload(card) {
 }
 
 async function wfOpenCardFolder(card, msg) {
+  if (hasSharedStorage()) {
+    // buka folder kartu di Drive yang berisi file terbaru (atau Drive 1)
+    msg.textContent = 'Membuka…';
+    for (const st of getStorages()) {
+      try { const r = await storageCall(st, { action: 'folder', folder: wfStoragePath(card) }); window.open(r.folderUrl, '_blank', 'noopener'); msg.textContent = ''; return; }
+      catch (e) { msg.textContent = '❌ ' + e.message; }
+    }
+    return;
+  }
   const mk = card.marketId ? getMarkets().find((m) => m.id === card.marketId) : null;
   const folderName = wfFolderOf(card);
   if (!mk || !mk.storageUrl) { msg.textContent = 'Kartu ini belum punya Market dengan penyimpanan Drive (pilih Market di kartu, atau atur Pengaturan → Market).'; return; }
@@ -3877,7 +3963,7 @@ async function wfOpenCardFolder(card, msg) {
 
 function openUploadForm(card, onDone) {
   const mk = card.marketId ? getMarkets().find((m) => m.id === card.marketId) : null;
-  const canStore = !!(mk && mk.storageUrl);
+  const canStore = hasSharedStorage() || !!(mk && mk.storageUrl);
   const folderName = wfFolderOf(card);
   const ov = document.createElement('div');
   ov.className = 'up-overlay';
@@ -3948,7 +4034,7 @@ function openUploadForm(card, onDone) {
       $('up-go').disabled = true; msg.textContent = `Mengunggah ${picked.name}…`;
       try {
         const name = finalName(custom, picked);
-        const up = await uploadToMarket(card.marketId, new File([picked], name, { type: picked.type }), folderName);
+        const up = await uploadToMarket(card.marketId, new File([picked], name, { type: picked.type }), folderName, null, wfStoragePath(card));
         Object.assign(rec, { name: up.name || name, url: up.url, size: picked.size, kind: 'upload' });
       } catch (err) { msg.textContent = '❌ ' + err.message; $('up-go').disabled = false; return; }
     } else if (link && /^https?:\/\/\S+$/i.test(link)) {
@@ -4365,9 +4451,13 @@ async function uploadBigToMarket(mk, file, folder, onProgress) {
   return storageCall(mk, { action: 'finishUpload', id: res.id });
 }
 
-async function uploadToMarket(marketId, file, folder, onProgress) {
-  const mk = getMarkets().find((m) => m.id === marketId);
-  if (!mk || !mk.storageUrl) throw new Error('Pilih market yang sudah punya penyimpanan (Pengaturan → Market).');
+async function uploadToMarket(marketId, file, folder, onProgress, sharedPath) {
+  // penyimpanan bersama (bila ada) didahulukan; kalau belum diatur, pakai penyimpanan market lama
+  const st = await pickStorage(file.size);
+  let mk = st;
+  if (st) folder = sharedPath || folder;
+  else mk = getMarkets().find((m) => m.id === marketId);
+  if (!mk || !mk.storageUrl) throw new Error('Belum ada penyimpanan file. Atur di Pengaturan → 📦 Penyimpanan File.');
   if (file.size > STORAGE_MAX_BYTES) return uploadBigToMarket(mk, file, folder, onProgress);
   const data = await fileToBase64(file);
   return storageCall(mk, { action: 'upload', name: file.name || 'file', mime: file.type || 'application/octet-stream', folder, data });
@@ -4920,7 +5010,7 @@ function openMarketQuickModal() {
       icon: '🛒',
       ownerId: fd.get('ownerId'),
     });
-    marketConfigDraft = JSON.parse(JSON.stringify(appState.markets));
+    marketConfigDraft = JSON.parse(JSON.stringify(getMarkets()));
     syncToCloudIfConfigured();
     renderAll();
     showToast('Market ditambahkan');
@@ -5828,6 +5918,14 @@ async function init() {
     if (inputs.length) inputs[inputs.length - 1].focus();
   });
   document.getElementById('save-market-config-btn').addEventListener('click', saveMarketConfig);
+  document.getElementById('add-storage-btn')?.addEventListener('click', () => { storageDraft.push({ id: uid('stg'), name: '', storageUrl: '', storageToken: '' }); renderStorageList(); });
+  document.getElementById('save-storage-btn')?.addEventListener('click', saveStorageConfig);
+  document.getElementById('storage-import-btn')?.addEventListener('click', () => {
+    // pakai penyimpanan market yang sudah terpasang sebagai Drive 1, 2, … (tanpa pasang ulang)
+    const seen = new Set();
+    getMarkets().filter((m) => m.storageUrl && !seen.has(m.storageUrl) && seen.add(m.storageUrl)).forEach((m) => storageDraft.push({ id: uid('stg'), name: `Drive ${m.name}`, storageUrl: m.storageUrl, storageToken: m.storageToken || '' }));
+    renderStorageList(); showToast('Diisi dari penyimpanan market. Klik 💾 Simpan Penyimpanan.');
+  });
 
   // Entity Modal
   document.getElementById('close-entity-modal').addEventListener('click', closeEntityModal);

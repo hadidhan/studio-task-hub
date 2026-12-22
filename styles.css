@@ -2642,3 +2642,14 @@ body:has(> .w2-ov) .chat-panel { bottom:auto; top:calc(50% - 280px); right:56px;
 .cv-arrow-guide { stroke:#4f7cff; stroke-width:1; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; opacity:.7; pointer-events:none; }
 .cv-arrow-ctrl { fill:#4f7cff; stroke:#fff; stroke-width:2; vector-effect:non-scaling-stroke; pointer-events:all; cursor:grab; }
 .cv-arrow-ctrl:hover { fill:#7a9bff; }
+/* ===== v81: penyimpanan file bersama ===== */
+.stg-list { display:flex; flex-direction:column; gap:10px; }
+.stg-row { border:1px solid var(--border-color); background:var(--bg-surface-alt); border-radius:16px; padding:10px 12px; }
+.stg-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .stg-sp { flex:1; }
+.stg-tag { font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:99px; background:rgba(76,175,125,.18); color:#2f8a5a; }
+[data-theme="dark"] .stg-tag { color:#8fe0b4; }
+.stg-grid { display:grid; grid-template-columns:1fr 2fr 1.4fr; gap:8px; } @media (max-width:760px) { .stg-grid { grid-template-columns:1fr; } }
+.stg-q { margin-top:8px; } .stg-q small { color:var(--text-muted); font-size:.75rem; } .stg-err { color:#d0445a !important; }
+.stg-bar { height:8px; border-radius:99px; background:var(--bg-surface); overflow:hidden; margin-bottom:4px; }
+.stg-bar i { display:block; height:100%; background:linear-gradient(90deg,#8b85ff,#b6a8ff); border-radius:99px; }
+.stg-bar.full i { background:linear-gradient(90deg,#f0a73a,#e5677a); }

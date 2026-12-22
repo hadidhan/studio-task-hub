@@ -69,6 +69,11 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v81
+- **📦 Penyimpanan File bersama** (Pengaturan, khusus Koordinator): satu daftar Drive untuk semua market. Unggahan masuk ke Drive teratas yang masih punya ruang (sisa ≥ 200 MB setelah file masuk); kalau penuh otomatis ke Drive berikutnya. Bar pemakaian tiap Drive, urutan bisa diubah, tombol isi dari penyimpanan market lama.
+- Folder di Drive bersama: `Market/Client (Order N)`. "Cek isi Drive" memeriksa semua Drive + penyimpanan market lama. File lama tetap bisa dibuka.
+- Butuh **Storage.gs v6** di tiap akun Drive (aksi `quota`, folder bertingkat). Tidak perlu ubah Code.gs (daftar Drive ikut data market, jenis `storage`).
+
 ### v80
 - Kanvas Brief: bentuk lengkung panah **bebas**. Pilih panah → tarik dua titik biru kecil (kendali sisi awal & sisi ujung, dengan garis bantu putus-putus) untuk membentuk lengkungan apa saja (termasuk bentuk S), atau **tarik langsung garis panahnya** — titik yang dipegang ikut kursor (pegang dekat ujung = lengkung dekat ujung). ◇ menggeser seluruh lengkung. Tombol ╱ mengembalikan jadi lurus. Ikut ke ekspor PDF.
 

@@ -431,7 +431,7 @@
     let saveT = null;
     const softSave = () => { try { setSyncStatus('✏️ Menyimpan…', 'saving'); } catch (e) {} clearTimeout(saveT); saveT = setTimeout(() => { if (persisted()) { card.lastAct = Date.now(); save(); } }, 600); };
 
-    const hasStore = () => !!(card.marketId && (getMarkets().find((m) => m.id === card.marketId) || {}).storageUrl);
+    const hasStore = () => hasSharedStorage() || !!(card.marketId && (getMarkets().find((m) => m.id === card.marketId) || {}).storageUrl);
     let upMsg = '';
     const say = (t) => { upMsg = t; ov.querySelectorAll('.w2-upmsg').forEach((n) => { n.textContent = t; }); };
     /** unggah ke folder Drive kartu (dipakai tab File, slot di Brief, dan tempel Ctrl+V) */
@@ -860,7 +860,7 @@
           const blob = canvasBlob;
           if (blob) {
             const safe = String(card.title || 'brief').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'brief';
-            const up = await uploadToMarket(card.marketId, new File([blob], `Kanvas ${safe}.png`, { type: 'image/png' }), wfFolderOf(card));
+            const up = await uploadToMarket(card.marketId, new File([blob], `Kanvas ${safe}.png`, { type: 'image/png' }), wfFolderOf(card), null, wfStoragePath(card));
             card.canvasUrl = up.url; save();
             const a = page.querySelector('.x-canvas'); if (a) { a.href = up.url; a.textContent = up.url; }
             const ai = page.querySelector('.x-cvlink'); if (ai) ai.href = up.url;
@@ -965,8 +965,8 @@
         if (!id) return loadImg0(src, true);
         let im = await loadImg0(`https://lh3.googleusercontent.com/d/${id}=w1200`, true);
         if (im) return im;
-        if (mk && mk.storageUrl) {
-          try { const j = await storageCall(mk, { action: 'thumb', id, w: 1200 }); im = await loadImg0(`data:${j.mime || 'image/png'};base64,${j.data}`); if (im) return im; } catch (e) { thumbErr = e.message; }
+        for (const ep of [...getStorages(), ...(mk && mk.storageUrl ? [mk] : [])]) {
+          try { const j = await storageCall(ep, { action: 'thumb', id, w: 1200 }); im = await loadImg0(`data:${j.mime || 'image/png'};base64,${j.data}`); if (im) return im; } catch (e) { thumbErr = e.message; }
         }
         return null;
       })());

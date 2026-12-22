@@ -1151,8 +1151,8 @@ async function cvAddFiles(files, at, drop) {
   const prep = async (f, i) => {
     try {
       let src, link = '', w, h;
-      if (mk && mk.storageUrl) {
-        const up = await uploadToMarket(mk.id, f, wfFolderOf(card));
+      if (hasSharedStorage() || (mk && mk.storageUrl)) {
+        const up = await uploadToMarket(card.marketId, f, wfFolderOf(card), null, wfStoragePath(card));
         wfRegisterUpload(card, up, f.size);          // ikut tercatat di tab File kartu
         src = driveThumbUrl(up.id, CV_THUMB_W); link = up.url;
         const img = await loadImage(URL.createObjectURL(f));
