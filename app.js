@@ -149,8 +149,11 @@ function getDefaultMarket() {
   };
 }
 
+/** hari kerja berganti jam 06.00: sebelum jam 6 pagi masih dihitung hari kemarin */
+const DAY_START_HOUR = 6;
 function getTodayISO() {
   const now = new Date();
+  if (now.getHours() < DAY_START_HOUR) now.setDate(now.getDate() - 1);
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
@@ -891,7 +894,7 @@ function openProgressModal(task, rerender) {
   openEntityModal('⏳ Progres Task', html, (fd) => {
     const v = Math.max(0, Math.min(100, Math.round(Number(fd.get('progress')) || 0)));
     if (v >= 100) {
-      task.done = true;
+      if (Object.prototype.hasOwnProperty.call(task, 'date')) markDailyDone(task, true); else task.done = true;
       task.progress = 0;
       showToast('Task selesai ✅');
     } else {
@@ -964,52 +967,67 @@ function promoteScheduledTasks() {
    v36 — Lanjutan otomatis: task yang belum selesai (⏳ on progress & ❌ belum dikerjakan)
    dari hari-hari lalu muncul lagi di Task Harian hari ini. Riwayat hari lalu tetap utuh.
    ========================================================================== */
-const CARRY_WINDOW_DAYS = 3; // cukup untuk Jumat → Senin; tugas lebih lama tidak dibawa
+const CARRY_WINDOW_DAYS = 7; // task yang belum selesai lebih lama dari ini tidak dipindah lagi
 
 function carriedFromIds() {
   // Termasuk salinan yang sudah dihapus (removed), supaya tidak dibuat ulang
   return new Set((appState.dailyTasks || []).map((t) => t.carriedFrom).filter(Boolean));
 }
+const isCarried = (t) => !!(t && (t.carried || t.carriedFrom));
+const daysBetweenISO = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
 
+/** Gabungkan salinan lama (cara lama: tiap hari dibuat task baru) menjadi satu task yang berlanjut. */
+function mergeCarryCopies() {
+  const groups = new Map();
+  (appState.dailyTasks || []).forEach((t) => {
+    if (t.removed || !(t.carryRoot || t.carriedFrom)) return;
+    const root = t.carryRoot || t.carriedFrom;
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(t);
+  });
+  let n = 0;
+  groups.forEach((list, root) => {
+    const orig = (appState.dailyTasks || []).find((x) => x.id === root && !x.removed);
+    if (orig && !list.includes(orig)) list.push(orig);
+    if (list.length < 2) return;
+    list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const keep = list.find((x) => x.done) || list[list.length - 1];
+    const first = list[0];
+    list.forEach((x) => {
+      if (x === keep || x.done || !canEditItem(x)) return;
+      x.removed = true; x.mergedInto = keep.id; n++;
+    });
+    if (canEditItem(keep)) { keep.carried = true; keep.carriedDate = keep.carriedDate || first.carriedDate || first.date; }
+  });
+  return n;
+}
+
+/** Task yang belum selesai pindah ke hari ini (task yang sama, bukan salinan baru) */
 function carryOverUnfinished() {
   if (!appState || !currentUser) return 0;
   const today = getTodayISO();
   const oldest = addDaysISO(today, -CARRY_WINDOW_DAYS);
-  const successors = carriedFromIds();
-  let added = 0;
-  (appState.dailyTasks || []).slice().forEach((t) => {
+  let moved = 0;
+  const merged = mergeCarryCopies();
+  (appState.dailyTasks || []).forEach((t) => {
     if (t.removed || t.done || t.isRoutine || t.routineId) return;
     if (!t.date || t.date >= today || t.date < oldest) return;
-    if (successors.has(t.id) || !canEditItem(t)) return;
-    const root = t.carryRoot || t.id;
-    const id = `cf_${root}_${today}`;
-    if (appState.dailyTasks.some((x) => x.id === id)) return;
-    const prog = taskProgress(t);
-    appState.dailyTasks.push({
-      id,
-      title: t.title,
-      desc: t.desc || '',
-      role: t.role,
-      assignee: t.assignee || '',
-      date: today,
-      done: false,
-      isRoutine: false,
-      carriedFrom: t.id,
-      carryRoot: root,
-      carriedDate: t.carriedDate || t.date,
-      ...(prog ? { progress: prog } : {}),
-      ...(t.fromWeekly ? { fromWeekly: t.fromWeekly } : {}),
-      ...(t.kpiId ? { kpiId: t.kpiId } : {}),
-      ...(t.kpiTaskId ? { kpiTaskId: t.kpiTaskId } : {}),
-      ...(t.wfCardId ? { wfCardId: t.wfCardId } : {}),
-    });
-    added++;
+    if (!canEditItem(t)) return;
+    t.carriedDate = t.carriedDate || t.date;
+    t.carried = true;
+    t.date = today;
+    moved++;
   });
-  if (added) {
-    syncToCloudIfConfigured();
-    showToast(`${added} task belum selesai dilanjutkan ke hari ini ↪`);
-  }
-  return added;
+  if (moved || merged) syncToCloudIfConfigured();
+  if (moved) showToast(`${moved} task belum selesai dilanjutkan ke hari ini ↪`);
+  return moved + merged;
+}
+
+/** tandai selesai + catat waktunya (untuk statistik) */
+function markDailyDone(task, done) {
+  task.done = done;
+  if (done) { task.doneAt = getTodayISO(); task.doneTs = Date.now(); }
+  else { delete task.doneAt; delete task.doneTs; }
 }
 
 let tlDate = null;
@@ -1135,7 +1153,7 @@ function renderTimeline() {
         ${mine.map(({ t, kind }) => `
           <div class="tl-item ${t.done ? 'is-done' : ''}" data-id="${escapeHTML(t.id)}" data-kind="${kind}">
             <span class="tl-mark">${kind === 'routine' ? '🔄' : kind === 'scheduled' ? '📅' : taskStatusMark(t) || '⬜'}</span>
-            <span class="tl-title">${t.carriedFrom ? '↪ ' : ''}${escapeHTML(t.title)}${kind === 'routine' ? ' <em class="tl-note">(rutin otomatis)</em>' : ''}</span>
+            <span class="tl-title">${isCarried(t) ? '↪ ' : ''}${escapeHTML(t.title)}${kind === 'routine' ? ' <em class="tl-note">(rutin otomatis)</em>' : ''}</span>
             ${kind === 'scheduled' && canEditItem(t) ? '<button type="button" class="btn btn-ghost btn-sm tl-edit">Edit</button>' : ''}
           </div>`).join('')}
       </div>`;
@@ -1184,7 +1202,7 @@ function liveDaily() {
 }
 
 function removeDailyTask(task) {
-  if (task.routineId || task.carriedFrom) {
+  if (task.routineId || isCarried(task)) {
     task.removed = true;
     task.done = false;
   } else {
@@ -1818,7 +1836,7 @@ function renderDailyCardsStyle(viewport, rolesToShow, filterStatus) {
             <div class="task-meta-left">
               ${task.isRoutine ? '<span class="badge badge-routine">🔄 Rutin</span>' : '<span class="badge badge-studio">📌 Task</span>'}
               ${taskStatusBadgeHTML(task)}
-              ${task.carriedFrom ? `<span class="badge badge-carry" title="Belum selesai sejak hari sebelumnya">↪ lanjutan dari ${escapeHTML(shortDate(task.carriedDate || task.date))}</span>` : ''}
+              ${isCarried(task) && task.carriedDate && task.carriedDate !== task.date ? `<span class="badge badge-carry" title="Belum selesai sejak hari sebelumnya">↪ lanjutan dari ${escapeHTML(shortDate(task.carriedDate))} · hari ke-${daysBetweenISO(task.carriedDate, task.date) + 1}</span>` : ''}
             </div>
             ${
               editable
@@ -1834,7 +1852,7 @@ function renderDailyCardsStyle(viewport, rolesToShow, filterStatus) {
 
         const checkbox = card.querySelector('.task-checkbox');
         checkbox.addEventListener('change', () => {
-          task.done = checkbox.checked;
+          markDailyDone(task, checkbox.checked);
           pulseTaskId = task.id; requestAnimationFrame(pulseAfterRender);
           syncToCloudIfConfigured();
           renderDailyTasks();
@@ -1975,7 +1993,7 @@ function renderDailyPokerStyle(viewport, rolesToShow, filterStatus) {
             <div>
               <div class="poker-item-title">${escapeHTML(task.title)}</div>
               ${taskStatusBadgeHTML(task)}
-              ${task.carriedFrom ? `<span class="badge badge-carry" title="Belum selesai sejak hari sebelumnya">↪ lanjutan dari ${escapeHTML(shortDate(task.carriedDate || task.date))}</span>` : ''}
+              ${isCarried(task) && task.carriedDate && task.carriedDate !== task.date ? `<span class="badge badge-carry" title="Belum selesai sejak hari sebelumnya">↪ lanjutan dari ${escapeHTML(shortDate(task.carriedDate))} · hari ke-${daysBetweenISO(task.carriedDate, task.date) + 1}</span>` : ''}
               ${task.desc ? `<div class="poker-item-sub">${escapeHTML(task.desc)}</div>` : ''}
               ${wfChipHTML(task)}
             </div>
@@ -1989,7 +2007,7 @@ function renderDailyPokerStyle(viewport, rolesToShow, filterStatus) {
 
         const cb = row.querySelector('.task-checkbox');
         cb.addEventListener('change', () => {
-          task.done = cb.checked;
+          markDailyDone(task, cb.checked);
           pulseTaskId = task.id; requestAnimationFrame(pulseAfterRender);
           syncToCloudIfConfigured();
           renderDailyTasks();

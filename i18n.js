@@ -553,6 +553,7 @@
     [/^Lihat (\d+) lainnya$/, 'See $1 more'],
     [/^Sembunyikan$/, 'Hide'],
     [/^(\d+) task belum selesai dilanjutkan ke hari ini ↪$/, '$1 unfinished task(s) carried over to today ↪'],
+    [/^↪ lanjutan dari (.+) · hari ke-(\d+)$/, '↪ carried over from $1 · day $2'],
     [/^↪ lanjutan dari (.+)$/, '↪ carried over from $1'],
     [/^Mengunggah (.+)…$/, (m) => `Uploading ${m[1]}…`],
     [/^✅ (.+) terunggah\. Klik Simpan agar tautannya tersimpan di kartu\.$/, (m) => `✅ ${m[1]} uploaded. Click Save to keep the link on the card.`],
@@ -630,6 +631,25 @@
     'Belum ada notifikasi.': 'No notifications yet.',
     'Unggah': 'Upload',
     'Unggah file': 'Upload file',
+    '📊 Statistik': '📊 Statistics',
+    '📊 Statistik penyelesaian task': '📊 Task completion statistics',
+    'Statistik penyelesaian task': 'Task completion statistics',
+    'Semua orang': 'Everyone',
+    'Tanpa task rutin': 'Without routine tasks',
+    'Tepat hari': 'Same day',
+    'Selesai setelah dilanjutkan': 'Done after carry-over',
+    'Belum selesai': 'Not done',
+    'Tingkat penyelesaian': 'Completion rate',
+    'Rata-rata hari tertunda': 'Avg. days delayed',
+    'Task selesai per hari': 'Tasks done per day',
+    'Belum selesai (hari ini)': 'Not done (today)',
+    'Per orang': 'Per person',
+    'Paling lama tertunda': 'Longest pending',
+    'Tidak ada task tertunda 🎉': 'No pending tasks 🎉',
+    'Belum ada data di periode ini.': 'No data in this period yet.',
+    '7 hari': '7 days',
+    '14 hari': '14 days',
+    '30 hari': '30 days',
     'Kanvas Milanote (halaman terpisah)': 'Milanote canvas (separate page)', '(seret ⋮⋮ untuk mengurutkan)': '(drag ⋮⋮ to reorder)', 'Seret untuk mengubah urutan': 'Drag to reorder',
     'Menyiapkan pratinjau kanvas…': 'Preparing canvas preview…', 'Pratinjau kanvas gagal dibuat.': 'Could not create the canvas preview.', 'Klik gambar atau buka versi ukuran penuh:': 'Click the image or open the full-size version:',
     'Kanvas referensi lengkap': 'Full reference canvas', 'Lihat versi ukuran penuh:': 'View the full-size version:',
@@ -733,7 +753,7 @@
     for (const [re, fn] of P) {
       if (!fn) continue;
       const m = s.match(re);
-      if (m) return fn(m);
+      if (m) return typeof fn === 'function' ? fn(m) : s.replace(re, String(fn));
     }
     return null;
   }

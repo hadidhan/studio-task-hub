@@ -69,6 +69,12 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v78
+- **Hari berganti jam 06.00**: sebelum jam 6 pagi masih dihitung hari kemarin, jadi task kemarin masih bisa diselesaikan.
+- Task yang belum selesai kini **pindah** ke hari berikutnya sebagai task yang sama (tidak membuat salinan baru), dengan tanda "↪ lanjutan dari … · hari ke-N". Salinan lama dari versi sebelumnya otomatis digabung jadi satu.
+- **📊 Statistik** di Task Harian: selesai, tepat hari, selesai setelah dilanjutkan, belum selesai, tingkat penyelesaian, rata-rata hari tertunda, grafik per hari, per orang, dan daftar task paling lama tertunda (7/14/30 hari, filter orang, tanpa task rutin).
+- Perbaikan: terjemahan Inggris tidak lagi error untuk beberapa pesan.
+
 ### v71
 - Tampilan lebih tahan error: kalau satu bagian (mis. Workflow) gagal tampil, bagian lain seperti Pengaturan dan Task Rutin tetap muncul, dan muncul pesan ⚠ berisi nama bagian + penyebabnya.
 
