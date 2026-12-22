@@ -69,6 +69,9 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v80
+- Kanvas Brief: bentuk lengkung panah **bebas**. Pilih panah → tarik dua titik biru kecil (kendali sisi awal & sisi ujung, dengan garis bantu putus-putus) untuk membentuk lengkungan apa saja (termasuk bentuk S), atau **tarik langsung garis panahnya** — titik yang dipegang ikut kursor (pegang dekat ujung = lengkung dekat ujung). ◇ menggeser seluruh lengkung. Tombol ╱ mengembalikan jadi lurus. Ikut ke ekspor PDF.
+
 ### v79
 - Kartu Workflow: file bisa **dilihat langsung di aplikasi** (gambar besar, video, PDF, dll. lewat pratinjau Drive di dalam aplikasi; ← → untuk pindah file) dan **diunduh langsung** (⬇) tanpa membuka Drive.
 - **Unggah file besar langsung dari kartu** (di atas 18 MB): dikirim bertahap langsung ke Drive market. Butuh **Storage.gs v5** di akun market.

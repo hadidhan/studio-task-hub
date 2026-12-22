@@ -1014,11 +1014,11 @@
       const end = (id, anc, x, y) => { if (id) { const r = rect.get(id); return r ? { rect: r, anc } : null; } return x === undefined ? null : { pt: { x, y } }; };
       const A = end(a.from, a.fa, a.x1, a.y1), B = end(a.to, a.ta, a.x2, a.y2);
       if (!A || !B) return;
-      const geo = cvArrowGeom(A, B, a.bend, a.bendU), p1 = geo.p1, p2 = geo.p2;
+      const geo = cvArrowGeom(A, B, a.bend, a.bendU, a.cc), p1 = geo.p1, p2 = geo.p2;
       g.setLineDash(a.dash ? [9, 7] : []);
-      g.beginPath(); g.moveTo(p1.x, p1.y); if (a.bend) g.quadraticCurveTo(geo.c.x, geo.c.y, p2.x, p2.y); else g.lineTo(p2.x, p2.y); g.stroke();
+      g.beginPath(); g.moveTo(p1.x, p1.y); if (geo.cubic) g.bezierCurveTo(geo.c1.x, geo.c1.y, geo.c2.x, geo.c2.y, p2.x, p2.y); else if (a.bend) g.quadraticCurveTo(geo.c.x, geo.c.y, p2.x, p2.y); else g.lineTo(p2.x, p2.y); g.stroke();
       g.setLineDash([]);
-      const from = a.bend ? geo.c : p1, an = Math.atan2(p2.y - from.y, p2.x - from.x);
+      const from = geo.cubic || a.bend ? geo.c : p1, an = Math.atan2(p2.y - from.y, p2.x - from.x);
       g.beginPath(); g.moveTo(p2.x, p2.y); g.lineTo(p2.x - 12 * Math.cos(an - 0.4), p2.y - 12 * Math.sin(an - 0.4)); g.lineTo(p2.x - 12 * Math.cos(an + 0.4), p2.y - 12 * Math.sin(an + 0.4)); g.closePath(); g.fill();
     });
     if (missing) canvasMissing = { n: missing, err: thumbErr };

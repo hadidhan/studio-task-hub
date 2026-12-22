@@ -2638,3 +2638,7 @@ body:has(> .w2-ov) .chat-panel { bottom:auto; top:calc(50% - 280px); right:56px;
 .w2-files.grid .w2-fa { background:rgba(0,0,0,.55); color:#fff; }
 .w2-files.grid .w2-fname b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .cv-col-body .cv-image { box-shadow:none; }
+/* v80: kurva panah bebas (dua titik kendali) */
+.cv-arrow-guide { stroke:#4f7cff; stroke-width:1; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; opacity:.7; pointer-events:none; }
+.cv-arrow-ctrl { fill:#4f7cff; stroke:#fff; stroke-width:2; vector-effect:non-scaling-stroke; pointer-events:all; cursor:grab; }
+.cv-arrow-ctrl:hover { fill:#7a9bff; }

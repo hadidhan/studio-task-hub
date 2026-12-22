@@ -661,6 +661,8 @@
     'Berikutnya (→)': 'Next (→)',
     'Pratinjau tidak tersedia untuk link ini.': 'Preview not available for this link.',
     '↗ Buka link': '↗ Open link',
+    'Tarik untuk membentuk lengkungan (sisi awal)': 'Drag to shape the curve (start side)',
+    'Tarik untuk membentuk lengkungan (sisi ujung)': 'Drag to shape the curve (end side)',
     'Kanvas Milanote (halaman terpisah)': 'Milanote canvas (separate page)', '(seret ⋮⋮ untuk mengurutkan)': '(drag ⋮⋮ to reorder)', 'Seret untuk mengubah urutan': 'Drag to reorder',
     'Menyiapkan pratinjau kanvas…': 'Preparing canvas preview…', 'Pratinjau kanvas gagal dibuat.': 'Could not create the canvas preview.', 'Klik gambar atau buka versi ukuran penuh:': 'Click the image or open the full-size version:',
     'Kanvas referensi lengkap': 'Full reference canvas', 'Lihat versi ukuran penuh:': 'View the full-size version:',

@@ -468,7 +468,28 @@ function cvEdgePoint(r, tx, ty) {
  * anc = titik tetap di tepi kartu (pecahan 0..1 dari kotak); tanpa anc = otomatis ke tepi terdekat.
  * bend = lengkung (px, tegak lurus garis); titik tengah lengkung = mid.
  */
-function cvArrowGeom(A, B, bend, u) {
+/** bingkai garis dasar panah (dari tengah/titik tempel kartu): dipakai untuk menyimpan titik kendali relatif */
+function cvArrowBase(A, B) {
+  const ctr = (E) => (E.rect ? { x: E.rect.x + E.rect.w / 2, y: E.rect.y + E.rect.h / 2 } : E.pt);
+  const fix = (E) => (E.rect && E.anc ? { x: E.rect.x + E.anc.x * E.rect.w, y: E.rect.y + E.anc.y * E.rect.h } : null);
+  const q1 = fix(A) || ctr(A), q2 = fix(B) || ctr(B);
+  const dx = q2.x - q1.x, dy = q2.y - q1.y, len = Math.hypot(dx, dy) || 1;
+  return { q1, q2, dx, dy, len, nx: -dy / len, ny: dx / len };
+}
+const cvFromFrame = (f, u, v) => ({ x: f.q1.x + f.dx * u + f.nx * v, y: f.q1.y + f.dy * u + f.ny * v });
+const cvToFrame = (f, P) => [+(((P.x - f.q1.x) * f.dx + (P.y - f.q1.y) * f.dy) / (f.len * f.len)).toFixed(4), Math.round((P.x - f.q1.x) * f.nx + (P.y - f.q1.y) * f.ny)];
+
+function cvArrowGeom(A, B, bend, u, cc) {
+  // cc = [u1,v1,u2,v2]: dua titik kendali bebas (kurva Bézier) — bentuk lengkung bisa diatur sesuka hati
+  if (Array.isArray(cc) && cc.length === 4) {
+    const f = cvArrowBase(A, B);
+    const c1 = cvFromFrame(f, cc[0], cc[1]), c2 = cvFromFrame(f, cc[2], cc[3]);
+    let p1 = f.q1, p2 = f.q2;
+    if (A.rect && !A.anc) p1 = cvEdgePoint(A.rect, c1.x, c1.y);
+    if (B.rect && !B.anc) p2 = cvEdgePoint(B.rect, c2.x, c2.y);
+    const mid = { x: (p1.x + 3 * c1.x + 3 * c2.x + p2.x) / 8, y: (p1.y + 3 * c1.y + 3 * c2.y + p2.y) / 8 };
+    return { p1, p2, c: c2, c1, c2, mid, cubic: true, d: `M${p1.x},${p1.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}` };
+  }
   // bend = jarak tegak lurus titik lengkung dari garis; u = posisi titik lengkung di sepanjang garis (0..1, default tengah)
   const ctr = (E) => (E.rect ? { x: E.rect.x + E.rect.w / 2, y: E.rect.y + E.rect.h / 2 } : E.pt);
   const fix = (E) => (E.rect && E.anc ? { x: E.rect.x + E.anc.x * E.rect.w, y: E.rect.y + E.anc.y * E.rect.h } : null);
@@ -489,7 +510,18 @@ function cvArrowGeom(A, B, bend, u) {
   c = ctl();
   const mid = { x: c.hx, y: c.hy };
   const d = bend ? `M${p1.x},${p1.y} Q${c.x},${c.y} ${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p2.x},${p2.y}`;
-  return { p1, p2, c, mid, d };
+  // titik kendali setara (untuk diubah jadi kurva bebas)
+  const c1 = bend ? { x: p1.x + (2 / 3) * (c.x - p1.x), y: p1.y + (2 / 3) * (c.y - p1.y) } : { x: p1.x + (p2.x - p1.x) / 3, y: p1.y + (p2.y - p1.y) / 3 };
+  const c2 = bend ? { x: p2.x + (2 / 3) * (c.x - p2.x), y: p2.y + (2 / 3) * (c.y - p2.y) } : { x: p1.x + (2 * (p2.x - p1.x)) / 3, y: p1.y + (2 * (p2.y - p1.y)) / 3 };
+  return { p1, p2, c, c1, c2, mid, d };
+}
+const cvGeomOf = (a, A, B) => cvArrowGeom(A, B, a.bend, a.bendU, a.cc);
+/** ubah panah lurus/lengkung-sederhana menjadi kurva bebas dua titik kendali */
+function cvEnsureCC(a, A, B) {
+  if (Array.isArray(a.cc) && a.cc.length === 4) return;
+  const g = cvGeomOf(a, A, B), f = cvArrowBase(A, B);
+  a.cc = [...cvToFrame(f, g.c1), ...cvToFrame(f, g.c2)];
+  delete a.bend; delete a.bendU;
 }
 
 /** titik tempel ujung panah pada kartu: null = otomatis (lepas di tengah), selain itu titik tepi terdekat */
@@ -527,7 +559,7 @@ function cvRenderArrows() {
   cvHere().filter((i) => i.type === 'arrow').forEach((a) => {
     const [A, B] = cvArrowEnds(a);
     if (!A || !B) return;
-    const geo = cvArrowGeom(A, B, a.bend, a.bendU);
+    const geo = cvGeomOf(a, A, B);
     const { p1, p2 } = geo;
     const sel = cv.sel.has(a.id);
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -539,12 +571,15 @@ function cvRenderArrows() {
     if (sel && edit && top) {
       const hg = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       const br = 6.5 / cv.scale;
-      hg.innerHTML = `<rect class="cv-arrow-bend" x="${geo.mid.x - br}" y="${geo.mid.y - br}" width="${br * 2}" height="${br * 2}" rx="${br / 2}" transform="rotate(45 ${geo.mid.x} ${geo.mid.y})"><title>Seret untuk melengkungkan</title></rect><circle class="cv-arrow-handle" data-end="a" cx="${p1.x}" cy="${p1.y}" r="${r}" /><circle class="cv-arrow-handle" data-end="b" cx="${p2.x}" cy="${p2.y}" r="${r}" />`;
+      const kr = 6 / cv.scale;
+      hg.innerHTML = `<line class="cv-arrow-guide" x1="${p1.x}" y1="${p1.y}" x2="${geo.c1.x}" y2="${geo.c1.y}" /><line class="cv-arrow-guide" x1="${p2.x}" y1="${p2.y}" x2="${geo.c2.x}" y2="${geo.c2.y}" /><circle class="cv-arrow-ctrl" data-ctrl="1" cx="${geo.c1.x}" cy="${geo.c1.y}" r="${kr}"><title>Tarik untuk membentuk lengkungan (sisi awal)</title></circle><circle class="cv-arrow-ctrl" data-ctrl="2" cx="${geo.c2.x}" cy="${geo.c2.y}" r="${kr}"><title>Tarik untuk membentuk lengkungan (sisi ujung)</title></circle><rect class="cv-arrow-bend" x="${geo.mid.x - br}" y="${geo.mid.y - br}" width="${br * 2}" height="${br * 2}" rx="${br / 2}" transform="rotate(45 ${geo.mid.x} ${geo.mid.y})"><title>Seret untuk melengkungkan</title></rect><circle class="cv-arrow-handle" data-end="a" cx="${p1.x}" cy="${p1.y}" r="${r}" /><circle class="cv-arrow-handle" data-end="b" cx="${p2.x}" cy="${p2.y}" r="${r}" />`;
       top.appendChild(hg);
       hg.addEventListener('pointerdown', (e) => {
         e.stopPropagation(); e.preventDefault();
         if (!edit) return;
         if (e.target.closest('.cv-arrow-bend')) return cvStartArrowBend(e, a);
+        const k = e.target.closest('.cv-arrow-ctrl');
+        if (k) return cvStartArrowCtrl(e, a, +k.dataset.ctrl);
         const h = e.target.closest('.cv-arrow-handle');
         if (h) cvStartArrowEnd(e, a, h.dataset.end);
       });
@@ -556,7 +591,8 @@ function cvRenderArrows() {
       if (!edit) return;
       e.preventDefault();
       if (h) cvStartArrowEnd(e, a, h.dataset.end);
-      else if (!a.from && !a.to) cvStartArrowMove(e, a);
+      else if (!a.from && !a.to && !e.altKey) cvStartArrowMove(e, a);
+      else cvStartArrowShape(e, a); // panah menempel (atau Alt+seret): tarik garisnya untuk membentuk lengkungan
     });
   });
   cvGroupBox();
@@ -614,6 +650,12 @@ function cvStartArrowBend(e, a) {
   const move = (ev) => {
     ev.preventDefault();
     const [A, B] = cvArrowEnds(a); if (!A || !B) return;
+    if (a.cc) { // kurva bebas: geser kedua titik kendali agar kurva melewati kursor
+      const g = cvGeomOf(a, A, B), P0 = cvToWorld(ev.clientX, ev.clientY), f = cvArrowBase(A, B);
+      const sx = (P0.x - g.mid.x) * (4 / 3), sy = (P0.y - g.mid.y) * (4 / 3);
+      a.cc = [...cvToFrame(f, { x: g.c1.x + sx, y: g.c1.y + sy }), ...cvToFrame(f, { x: g.c2.x + sx, y: g.c2.y + sy })];
+      cvRenderArrows(); return;
+    }
     const g0 = cvArrowGeom(A, B, 0), P = cvToWorld(ev.clientX, ev.clientY);
     const dx = g0.p2.x - g0.p1.x, dy = g0.p2.y - g0.p1.y, len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len;
@@ -628,6 +670,61 @@ function cvStartArrowBend(e, a) {
   };
   const up = () => {
     document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    dragActive = false; cv.dragging = false; cvSave(); cvRender();
+    if (dragPendingRender) { const f = dragPendingRender; dragPendingRender = null; f(); }
+  };
+  document.addEventListener('pointermove', move, { passive: false });
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+}
+
+/** tarik titik kendali kurva: bentuk lengkungan bebas (S, belok dekat ujung, dsb.) */
+function cvStartArrowCtrl(e, a, which) {
+  const [A0, B0] = cvArrowEnds(a); if (!A0 || !B0) return;
+  cvPush(); cvEnsureCC(a, A0, B0); dragActive = true; cv.dragging = true;
+  document.getElementById('cv-ctx').classList.add('hidden');
+  const move = (ev) => {
+    ev.preventDefault();
+    const [A, B] = cvArrowEnds(a); if (!A || !B) return;
+    const f = cvArrowBase(A, B), uv = cvToFrame(f, cvToWorld(ev.clientX, ev.clientY));
+    if (which === 1) { a.cc[0] = uv[0]; a.cc[1] = uv[1]; } else { a.cc[2] = uv[0]; a.cc[3] = uv[1]; }
+    cvRenderArrows();
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    // hampir lurus → kembali lurus
+    if (a.cc && Math.abs(a.cc[1]) < 4 && Math.abs(a.cc[3]) < 4) delete a.cc;
+    dragActive = false; cv.dragging = false; cvSave(); cvRender();
+    if (dragPendingRender) { const f = dragPendingRender; dragPendingRender = null; f(); }
+  };
+  document.addEventListener('pointermove', move, { passive: false });
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+}
+
+/** tarik badan garis: titik yang dipegang ikut kursor; dekat ujung = lengkung dekat ujung */
+function cvStartArrowShape(e, a) {
+  const [A0, B0] = cvArrowEnds(a); if (!A0 || !B0) return;
+  cvPush(); cvEnsureCC(a, A0, B0);
+  const g0 = cvGeomOf(a, A0, B0), P0 = cvToWorld(e.clientX, e.clientY);
+  const bz = (t, g) => { const m = 1 - t; return { x: m * m * m * g.p1.x + 3 * m * m * t * g.c1.x + 3 * m * t * t * g.c2.x + t * t * t * g.p2.x, y: m * m * m * g.p1.y + 3 * m * m * t * g.c1.y + 3 * m * t * t * g.c2.y + t * t * t * g.p2.y }; };
+  let t = 0.5, best = Infinity;
+  for (let i = 1; i < 60; i++) { const q = bz(i / 60, g0), d = Math.hypot(q.x - P0.x, q.y - P0.y); if (d < best) { best = d; t = i / 60; } }
+  t = Math.max(0.06, Math.min(0.94, t));
+  const m = 1 - t, sc = 1 / (3 * t * m * (m * m + t * t));
+  const c10 = { ...g0.c1 }, c20 = { ...g0.c2 };
+  dragActive = true; cv.dragging = true;
+  document.getElementById('cv-ctx').classList.add('hidden');
+  const move = (ev) => {
+    ev.preventDefault();
+    const [A, B] = cvArrowEnds(a); if (!A || !B) return;
+    const P = cvToWorld(ev.clientX, ev.clientY), dx = P.x - P0.x, dy = P.y - P0.y, f = cvArrowBase(A, B);
+    a.cc = [...cvToFrame(f, { x: c10.x + dx * m * sc, y: c10.y + dy * m * sc }), ...cvToFrame(f, { x: c20.x + dx * t * sc, y: c20.y + dy * t * sc })];
+    cvRenderArrows();
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    if (a.cc && Math.abs(a.cc[1]) < 4 && Math.abs(a.cc[3]) < 4) delete a.cc;
     dragActive = false; cv.dragging = false; cvSave(); cvRender();
     if (dragPendingRender) { const f = dragPendingRender; dragPendingRender = null; f(); }
   };
@@ -664,7 +761,7 @@ function cvStartGroupResize(e) {
   const ox = +box.dataset.l, oy = +box.dataset.t, ow = +box.dataset.w || 1, sx = e.clientX;
   const items = cvGroupItems().map((i) => ({ it: i, x: i.x, y: i.y, w: i.w || 220, h: i.h, el: cvEl(i.id) }));
   const ids = new Set(items.map((g) => g.it.id));
-  const arrows = cvHere().filter((i) => i.type === 'arrow' && cv.sel.has(i.id)).map((a) => ({ a, x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, bend: a.bend }));
+  const arrows = cvHere().filter((i) => i.type === 'arrow' && cv.sel.has(i.id)).map((a) => ({ a, x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, bend: a.bend, cc: a.cc ? a.cc.slice() : null }));
   box.remove();
   const move = (ev) => {
     ev.preventDefault();
@@ -681,6 +778,7 @@ function cvStartGroupResize(e) {
       if (r.x1 !== undefined) { a.x1 = Math.round(ox + (r.x1 - ox) * k); a.y1 = Math.round(oy + (r.y1 - oy) * k); }
       if (r.x2 !== undefined) { a.x2 = Math.round(ox + (r.x2 - ox) * k); a.y2 = Math.round(oy + (r.y2 - oy) * k); }
       if (r.bend) a.bend = Math.round(r.bend * k);
+      if (r.cc) a.cc = [r.cc[0], Math.round(r.cc[1] * k), r.cc[2], Math.round(r.cc[3] * k)];
     });
     cvArrowsSoon();
   };
@@ -750,7 +848,7 @@ function cvRenderCtx() {
   if (items.some((i) => i.type !== 'arrow')) h += '<button type="button" data-ctx="arrow" title="Buat panah dari kartu ini">↗</button><button type="button" data-ctx="dup" title="Duplikat (Ctrl+D)">⧉</button>';
   if (items.some((i) => !i.col && i.type !== 'arrow')) h += '<button type="button" data-ctx="front" title="Bawa ke depan">⬆</button><button type="button" data-ctx="back" title="Kirim ke belakang">⬇</button>';
   if (items.length > 1 && items.every((i) => !i.col && i.type !== 'arrow')) h += '<button type="button" data-ctx="alignx" title="Ratakan kiri">⇤</button><button type="button" data-ctx="aligny" title="Ratakan atas">⇥</button><button type="button" data-ctx="stack" title="Susun ke dalam kolom baru">▥+</button>';
-  if (one && one.type === 'arrow') h += `<button type="button" data-ctx="curve" title="${one.bend ? 'Jadikan lurus' : 'Lengkungkan'}">${one.bend ? '╱' : '⌒'}</button><button type="button" data-ctx="rev" title="Balik arah">⇄</button><button type="button" data-ctx="dash" title="Garis putus-putus">${one.dash ? '━' : '┅'}</button>`;
+  if (one && one.type === 'arrow') h += `<button type="button" data-ctx="curve" title="${one.bend || one.cc ? 'Jadikan lurus' : 'Lengkungkan'}">${one.bend || one.cc ? '╱' : '⌒'}</button><button type="button" data-ctx="rev" title="Balik arah">⇄</button><button type="button" data-ctx="dash" title="Garis putus-putus">${one.dash ? '━' : '┅'}</button>`;
   h += '<button type="button" data-ctx="del" title="Hapus (Del)">🗑</button>';
   box.innerHTML = h;
   box.classList.remove('hidden');
@@ -797,10 +895,11 @@ function cvCtxAction(a) {
     [r.from, r.to] = [r.to, r.from]; [r.x1, r.x2] = [r.x2, r.x1]; [r.y1, r.y2] = [r.y2, r.y1]; [r.fa, r.ta] = [r.ta, r.fa];
     if (r.bend) r.bend = -r.bend;
     if (r.bendU != null) r.bendU = +(1 - r.bendU).toFixed(3);
+    if (Array.isArray(r.cc)) r.cc = [+(1 - r.cc[2]).toFixed(4), -r.cc[3], +(1 - r.cc[0]).toFixed(4), -r.cc[1]];
     ['from', 'to', 'x1', 'x2', 'y1', 'y2', 'fa', 'ta'].forEach((k) => { if (r[k] === undefined) delete r[k]; });
     cvSave(); cvRender(); return;
   }
-  if (a === 'curve' && items[0]) { cvPush(); if (items[0].bend) { delete items[0].bend; delete items[0].bendU; } else items[0].bend = 50; cvSave(); cvRender(); return; }
+  if (a === 'curve' && items[0]) { cvPush(); if (items[0].bend || items[0].cc) { delete items[0].bend; delete items[0].bendU; delete items[0].cc; } else items[0].bend = 50; cvSave(); cvRender(); return; }
   if (a === 'dash' && items[0]) { cvPush(); items[0].dash = !items[0].dash; cvSave(); cvRender(); return; }
   if (a === 'size') { const it = items[0]; cvPush(); it.size = it.size === 's' ? 'm' : it.size === 'm' ? 'l' : it.size === 'l' ? 'xl' : 's'; cvSave(); cvRender(); return; }
   if (a === 'front' || a === 'back') {
