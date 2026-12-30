@@ -67,7 +67,18 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ---
 
-## 5. Riwayat Versi
+## 5. Versi Beta
+Perubahan baru dicoba di beta dulu, baru masuk ke aplikasi yang dipakai tim.
+
+1. Kode baru masuk ke branch `beta`.
+2. `python3 tools/build_beta.py <folder>` membuat versi beta. Hasilnya disimpan di folder `beta/` pada branch `main`, sehingga tampil di `<alamat aplikasi>/beta/`. File aplikasi asli di `main` tidak disentuh.
+3. Setelah disetujui, branch `beta` digabung ke `main`.
+
+Beta menyimpan datanya sendiri di browser. Untuk data bersama antar tester, sambungkan beta ke Google Spreadsheet khusus beta (cara di bagian 3), **jangan** ke spreadsheet tim.
+
+---
+
+## 6. Riwayat Versi
 
 ### v82
 - **📥 Input Massal** (menu khusus Koordinator): tempel satu script JSON untuk menambah, mengubah, atau menghapus banyak market, target, KPI, task/timeline, dan task rutin sekaligus. **Periksa** menampilkan semua perubahan dulu; kalau ada satu kesalahan, tidak ada yang diterapkan. Input terakhir bisa dibatalkan selama aplikasi belum dimuat ulang.
