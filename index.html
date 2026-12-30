@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=81" />
-  <link rel="manifest" href="manifest.webmanifest?v=81" />
+  <link rel="stylesheet" href="styles.css?v=82" />
+  <link rel="manifest" href="manifest.webmanifest?v=82" />
   <meta name="theme-color" content="#f4c892" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Task Hub" />
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=81" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=82" />
 </head>
 <body>
 
@@ -123,6 +123,7 @@
         <button class="side-item" data-tab="weekly" type="button">🗓️ Weekly</button>
         <button class="side-item" data-tab="kpi" type="button">🎯 Target & KPI</button>
         <button class="side-item" data-tab="market" id="side-market-btn" type="button">📊 Laporan Market</button>
+        <button class="side-item hidden" data-tab="bulk" id="side-bulk-btn" type="button">📥 Input Massal</button>
         <button class="side-item" data-tab="routine" type="button">⚙️ Pengaturan</button>
       </nav>
       <main class="main-content">
@@ -351,6 +352,30 @@
           </div>
         </section>
 
+        <!-- INPUT MASSAL (khusus Koordinator) -->
+        <section id="tab-bulk" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Input Massal</h2>
+              <p class="section-subtitle">Tambah atau ubah banyak market, target, KPI, task, dan rutin dengan satu script.</p>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="form-group">
+              <label class="form-label" for="bulk-input">Script dari Claude</label>
+              <textarea id="bulk-input" class="textarea bulk-input" spellcheck="false" autocapitalize="off" placeholder='{ "kpi": [ … ], "task": [ … ] }'></textarea>
+            </div>
+            <div class="bulk-actions">
+              <button id="bulk-check-btn" class="btn btn-primary btn-sm" type="button">Periksa</button>
+              <button id="bulk-guide-btn" class="btn btn-secondary btn-sm" type="button">Salin panduan format</button>
+              <button id="bulk-export-btn" class="btn btn-secondary btn-sm" type="button">Salin data sekarang</button>
+              <button id="bulk-undo-btn" class="btn btn-ghost btn-sm hidden" type="button">Batalkan input terakhir</button>
+            </div>
+            <div id="bulk-result" class="bulk-result" aria-live="polite"></div>
+            <button id="bulk-apply-btn" class="btn btn-primary hidden" type="button">Terapkan perubahan</button>
+          </div>
+        </section>
+
         <!-- TAB 5: ROUTINE & SETTINGS -->
         <section id="tab-routine" class="tab-panel hidden">
           <div class="section-header">
@@ -511,6 +536,7 @@
           <button class="drawer-item" data-tab="weekly">🗓️ Weekly</button>
           <button class="drawer-item" data-tab="kpi">🎯 Target & KPI</button>
           <button class="drawer-item" data-tab="market" id="drawer-market-btn">📊 Laporan Market</button>
+          <button class="drawer-item hidden" data-tab="bulk" id="drawer-bulk-btn">📥 Input Massal</button>
           <button class="drawer-item" data-tab="routine">⚙️ Pengaturan</button>
         </nav>
         <div class="drawer-footer" style="display:flex; flex-direction:column; gap:8px;">
@@ -660,12 +686,13 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="config.js?v=81"></script>
-  <script src="i18n.js?v=81"></script>
-  <script src="app.js?v=81"></script>
-  <script src="brief.js?v=81"></script>
-  <script src="workflow2.js?v=81"></script>
-  <script src="chat.js?v=81"></script>
-  <script src="stats.js?v=81"></script>
+  <script src="config.js?v=82"></script>
+  <script src="i18n.js?v=82"></script>
+  <script src="app.js?v=82"></script>
+  <script src="brief.js?v=82"></script>
+  <script src="workflow2.js?v=82"></script>
+  <script src="chat.js?v=82"></script>
+  <script src="stats.js?v=82"></script>
+  <script src="bulk.js?v=82"></script>
 </body>
 </html>

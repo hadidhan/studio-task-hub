@@ -1611,6 +1611,7 @@ function updateHeaderUI() {
     const b = document.getElementById(id);
     if (b) b.classList.toggle('hidden', !canAccessMarket());
   });
+  ['drawer-bulk-btn', 'side-bulk-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isKoordinator()));
   const heroActions = document.getElementById('hero-peach-actions');
   if (heroActions) {
     heroActions.style.gridTemplateColumns = canAccessMarket() ? '1fr 1fr' : '1fr';

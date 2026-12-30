@@ -2653,3 +2653,17 @@ body:has(> .w2-ov) .chat-panel { bottom:auto; top:calc(50% - 280px); right:56px;
 .stg-bar { height:8px; border-radius:99px; background:var(--bg-surface); overflow:hidden; margin-bottom:4px; }
 .stg-bar i { display:block; height:100%; background:linear-gradient(90deg,#8b85ff,#b6a8ff); border-radius:99px; }
 .stg-bar.full i { background:linear-gradient(90deg,#f0a73a,#e5677a); }
+/* ===== v82: input massal ===== */
+.bulk-input { min-height:220px; font-family:ui-monospace, Consolas, monospace; font-size:.82rem; }
+.bulk-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.bulk-result:not(:empty) { margin:16px 0; }
+.bulk-sum { font-weight:700; }
+.bulk-h { font-size:.92rem; font-weight:700; margin:16px 0 6px; }
+.bulk-rows { list-style:none; margin:0; padding:0; }
+.bulk-rows li { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--border-color); overflow-wrap:anywhere; }
+.bulk-rows li > div { min-width:0; }
+.bulk-rows small { display:block; color:var(--text-secondary); font-size:.8rem; }
+.bulk-act { flex:0 0 68px; font-size:.8rem; font-weight:700; color:var(--text-secondary); }
+.bulk-hapus, .bulk-err { color:var(--danger); }
+.bulk-err { margin:8px 0 0; padding-left:18px; font-size:.88rem; overflow-wrap:anywhere; }
+.bulk-err li + li { margin-top:6px; }

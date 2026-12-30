@@ -69,6 +69,12 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ## 5. Riwayat Versi
 
+### v82
+- **📥 Input Massal** (menu khusus Koordinator): tempel satu script JSON untuk menambah, mengubah, atau menghapus banyak market, target, KPI, task/timeline, dan task rutin sekaligus. **Periksa** menampilkan semua perubahan dulu; kalau ada satu kesalahan, tidak ada yang diterapkan. Input terakhir bisa dibatalkan selama aplikasi belum dimuat ulang.
+- **Salin panduan format**: aturan, contoh, dan daftar kode anggota/market untuk diberikan ke Claude yang membuat script. **Salin data sekarang**: isi Task Hub dalam format yang sama, untuk diedit lalu dimasukkan lagi.
+- Script hanya data dan tidak dijalankan sebagai kode. Akun, password, dan alamat penyimpanan tidak bisa diubah lewat sini. Tidak perlu ubah Apps Script.
+- Cek logika: `node tests/bulk.test.js`.
+
 ### v81
 - **📦 Penyimpanan File bersama** (Pengaturan, khusus Koordinator): satu daftar Drive untuk semua market. Unggahan masuk ke Drive teratas yang masih punya ruang (sisa ≥ 200 MB setelah file masuk); kalau penuh otomatis ke Drive berikutnya. Bar pemakaian tiap Drive, urutan bisa diubah, tombol isi dari penyimpanan market lama.
 - Folder di Drive bersama: `Market/Client (Order N)`. "Cek isi Drive" memeriksa semua Drive + penyimpanan market lama. File lama tetap bisa dibuka.
