@@ -73,6 +73,7 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 - **📥 Input Massal** (menu khusus Koordinator): tempel satu script JSON untuk menambah, mengubah, atau menghapus banyak market, target, KPI, task/timeline, dan task rutin sekaligus. **Periksa** menampilkan semua perubahan dulu; kalau ada satu kesalahan, tidak ada yang diterapkan. Input terakhir bisa dibatalkan selama aplikasi belum dimuat ulang.
 - **Salin panduan format**: aturan, contoh, dan daftar kode anggota/market untuk diberikan ke Claude yang membuat script. **Salin data sekarang**: isi Task Hub dalam format yang sama, untuk diedit lalu dimasukkan lagi.
 - Script hanya data dan tidak dijalankan sebagai kode. Akun, password, dan alamat penyimpanan tidak bisa diubah lewat sini. Tidak perlu ubah Apps Script.
+- Perbaikan: memuat ulang aplikasi saat masih login tidak lagi memunculkan "Ada masalah saat menampilkan data".
 - Cek logika: `node tests/bulk.test.js`.
 
 ### v81

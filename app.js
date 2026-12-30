@@ -6058,7 +6058,8 @@ async function init() {
   });
 }
 
-init();
+// Tunggu brief.js, workflow2.js, dll. termuat: renderAll memakai fungsinya
+document.addEventListener('DOMContentLoaded', init);
 
 // PWA: supaya bisa dipasang di HP ("Tambahkan ke Layar Utama")
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

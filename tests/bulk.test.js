@@ -7,7 +7,7 @@ const ctx = vm.createContext({
   localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
 });
 ctx.window = ctx;
-['app.js', 'bulk.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^init\(\);?$/m, ''), ctx));
+['app.js', 'bulk.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx));
 const run = (code) => vm.runInContext(code, ctx);
 const json = (v) => JSON.parse(JSON.stringify(v));
 run(`showToast = () => {}; renderAll = () => {};
