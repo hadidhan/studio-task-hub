@@ -167,15 +167,18 @@ function isiBaris(t){const e=barisDi(t.id);if(!e)return;const q=e.querySelector(
    Selama digeser, data baru dari anggota lain menunggu sampai dilepas */
 let TRK=null,telan=false;
 const gulirDi=e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY))return p;return document.scrollingElement};
-function tahan(W,cari,angkat){let p=null,tm;const batal=()=>{clearTimeout(tm);p=null};
-  const mulai=()=>{clearTimeout(tm);if(!p||TRK)return;const g=p.el.isConnected&&!nutup&&angkat(p.el,p);if(!g)return batal();TRK=g;p.g=g;R.setProperty('cursor','grabbing');if(p.jari)navigator.vibrate?.(12);const sc=gulirDi(p.el),s0=sc.scrollTop;
+function tahan(W,cari,angkat){let p=null,tm;const batal=()=>{clearTimeout(tm);p=null;document.documentElement.classList.remove('tekan')};
+  const mulai=()=>{clearTimeout(tm);if(!p||TRK)return;const g=p.el.isConnected&&!nutup&&angkat(p.el,p);if(!g)return batal();TRK=g;p.g=g;R.setProperty('cursor','grabbing');if(p.jari){getSelection()?.removeAllRanges();navigator.vibrate?.(12)}const sc=gulirDi(p.el),s0=sc.scrollTop;
     requestAnimationFrame(function f(){if(TRK!==g)return;const b=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect(),a=Math.max(0,b.top)+56,z=Math.min(innerHeight,b.bottom)-56,v=g.diam?0:p.y1<a?p.y1-a:p.y1>z?p.y1-z:0;if(v)sc.scrollTop+=Math.max(-14,Math.min(14,v/4));g.gerak(p.x1,p.y1,sc.scrollTop-s0);requestAnimationFrame(f)})};
   const lepas=ok=>{const g=p?.g,x=p?.x1,y=p?.y1;batal();if(!g)return;TRK=null;R.removeProperty('cursor');telan=true;setTimeout(()=>telan=false,60);g.lepas(ok,x,y);if(g.lagi)segarkan()};
-  W.addEventListener('pointerdown',e=>{if(TRK||p||e.button||!e.isPrimary)return;const el=cari(e.target);if(!el)return;p={id:e.pointerId,jari:e.pointerType!=='mouse',x:e.clientX,y:e.clientY,x1:e.clientX,y1:e.clientY,el};tm=setTimeout(mulai,350)});
-  addEventListener('pointermove',e=>{if(e.pointerId!==p?.id)return;p.x1=e.clientX;p.y1=e.clientY;if(!p.g&&Math.hypot(p.x1-p.x,p.y1-p.y)>(p.jari?10:6))p.jari?batal():mulai()});
-  addEventListener('pointerup',e=>e.pointerId===p?.id&&lepas(true));addEventListener('pointercancel',e=>e.pointerId===p?.id&&lepas(false));addEventListener('blur',()=>lepas(false));
+  W.addEventListener('pointerdown',e=>{if(TRK||p||e.button||!e.isPrimary)return;const el=cari(e.target);if(!el)return;p={id:e.pointerId,jari:e.pointerType!=='mouse',x:e.clientX,y:e.clientY,x1:e.clientX,y1:e.clientY,el};if(p.jari)document.documentElement.classList.add('tekan');tm=setTimeout(mulai,p.jari?300:350)});
+  addEventListener('pointermove',e=>{if(e.pointerId!==p?.id)return;p.x1=e.clientX;p.y1=e.clientY;if(!p.g&&Math.hypot(p.x1-p.x,p.y1-p.y)>(p.jari?16:6))p.jari?batal():mulai()});
+  addEventListener('pointerup',e=>e.pointerId===p?.id&&lepas(true));addEventListener('pointercancel',e=>e.pointerId===p?.id&&!(p.g&&p.jari)&&lepas(false));
+  // sebagian HP membatalkan pointer saat tahan lama, padahal jarinya masih menempel: setelah terangkat, jari diikuti lewat touch
+  W.addEventListener('touchend',()=>p?.g&&p.jari&&lepas(true));W.addEventListener('touchcancel',()=>p?.jari&&lepas(false));document.addEventListener('selectstart',e=>{if(p?.jari)e.preventDefault()});
+  addEventListener('blur',()=>lepas(false));
   addEventListener('keydown',e=>{if(p?.g&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();lepas(false)}},true);
-  W.addEventListener('touchmove',e=>{if(p?.g&&e.cancelable)e.preventDefault()},{passive:false});W.addEventListener('contextmenu',e=>{if(p?.jari)e.preventDefault()});W.addEventListener('dragstart',e=>{if(cari(e.target))e.preventDefault()})}
+  W.addEventListener('touchmove',e=>{if(!p?.g)return;if(!e.cancelable)return lepas(false);e.preventDefault();p.x1=e.touches[0].clientX;p.y1=e.touches[0].clientY},{passive:false});W.addEventListener('contextmenu',e=>{if(p?.jari)e.preventDefault()});W.addEventListener('dragstart',e=>{if(cari(e.target))e.preventDefault()})}
 addEventListener('click',e=>{if(telan){telan=false;e.stopPropagation();e.preventDefault()}},true);
 /* Task hanya bertukar tempat dengan task orang yang sama; yang selesai tetap di bawah yang belum */
 const sederet=e=>[...e.parentNode.children].filter(x=>!!cariT(x.dataset.id)?.t.done===!!cariT(e.dataset.id)?.t.done);
