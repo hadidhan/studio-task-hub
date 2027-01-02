@@ -22,6 +22,16 @@
   const month = (v) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(text(v)) ? text(v) : fail('pakai format 2027-01'));
   const url = (v) => { const s = text(v); return !s || /^https?:\/\/[^\s"'<>]+$/i.test(s) ? s : fail('harus diawali https://'); };
   const color = (v) => (/^#[0-9a-f]{6}$/i.test(text(v)) ? text(v) : fail('pakai kode warna seperti #8b85ff'));
+  const jadwal = (v) => {
+    const s = text(v).toLowerCase();
+    let a;
+    if (!s || /^((se)?tiap hari|harian)$/.test(s)) return 'Tiap hari';
+    if (s === 'hari kerja') return 'Hari kerja';
+    if ((a = s.match(/^(?:(?:se)?tiap )?(\d+) hari(?: sekali)?(?: mulai (\d{4}-\d\d-\d\d))?$/)) && +a[1] > 0 && +a[1] <= 90) return tulisJadwal({ m: 'jarak', n: +a[1], a: a[2] ? date(a[2]) : getTodayISO() });
+    if ((a = s.match(/^(?:tiap )?tanggal ([\d, ]+)$/))) { const t = [...new Set(a[1].split(',').map(Number))]; if (t.every((n) => n > 0 && n < 32)) return tulisJadwal({ m: 'tgl', t }); }
+    const d = s.replace(/^(se)?tiap /, '').split(/\s*(?:,|\bdan\b)\s*/).map((x) => NAMA_HARI.findIndex((h) => h.toLowerCase() === x));
+    return d.every((i) => i >= 0) ? tulisJadwal({ m: 'hari', d: [...new Set(d)] }) : fail(`"${text(v)}" tidak dikenal. Contoh: tiap hari, hari kerja, senin, rabu, tiap 2 hari, tanggal 1, 15`);
+  };
   const icon = (v) => { const s = text(v); return s.length <= 4 && !/[<>&"']/.test(s) ? s : fail('cukup satu emoji'); };
   const oneOf = (map) => (v) => map[text(v).toLowerCase()] || fail(`"${text(v)}" tidak dikenal. Pilihan: ${Object.keys(map).join(', ')}`);
   /** Rujukan ke data lain: kode dulu, lalu nama yang persis sama */
@@ -57,7 +67,7 @@
       nama: ['title', 'Nama', title], catatan: ['desc', 'Catatan', text], target: ['targetId', 'Target', targetRef], kategori: ['category', 'Kategori', category],
       market: ['marketId', 'Market', marketRef], pic: ['pic', 'PIC', person], deadline: ['deadline', 'Deadline', date] } },
     rutin: { label: 'Rutin', coll: 'routineTemplates', name: 'title', fields: {
-      nama: ['title', 'Nama', title], catatan: ['desc', 'Catatan', text], untuk: ['assignee', 'Untuk', person], aktif: ['active', 'Aktif', bool] } },
+      nama: ['title', 'Nama', title], catatan: ['desc', 'Catatan', text], untuk: ['assignee', 'Untuk', person], aktif: ['active', 'Aktif', bool], jadwal: ['jadwal', 'Jadwal', jadwal] } },
     task: { label: 'Task', name: 'title', fields: {
       nama: ['title', 'Nama', title], catatan: ['desc', 'Catatan', text], untuk: ['assignee', 'Untuk', person], kpi: ['kpiId', 'KPI', kpiRef],
       tanggal: ['date', 'Tanggal', date], selesai: ['done', 'Selesai', bool] } },
@@ -329,7 +339,7 @@ Buat SATU objek JSON dengan format di bawah. Script ini berisi data saja, bukan 
 - target: kode, nama (wajib), catatan, kategori, market, jenis ("pekerjaan" / "pemasukan"), bulan, jumlah (dolar, hanya untuk "pemasukan")
 - kpi: kode, nama (wajib), catatan, target (kode target), kategori, market, pic, deadline
 - task: kode, nama (wajib), catatan, untuk, kpi (kode KPI), tanggal, selesai (true/false). Isi minimal salah satu dari kpi atau tanggal. Tulis "selesai" hanya kalau memang mau mengubah statusnya.
-- rutin (muncul otomatis tiap hari): kode, nama (wajib), catatan, untuk, aktif (true/false)
+- rutin (muncul otomatis sesuai jadwal): kode, nama (wajib), catatan, untuk, aktif (true/false), jadwal ("tiap hari", "hari kerja", "senin, rabu", "tiap 2 hari mulai 2027-01-02", "tanggal 1, 15"). Tanpa jadwal berarti tiap hari
 - Pilihan kategori: produksi, marketing, finansial, sdm.
 - Kalau "untuk" kosong, task diberikan ke PIC KPI-nya. Kalau "pic" kosong, KPI diberikan ke koordinator yang memasukkan script.
 
@@ -380,6 +390,15 @@ ${team}`;
     }
   }
 
+  /** dipakai tampilan cozy: res = hasil plan() tanpa kesalahan. Mengembalikan fungsi untuk membatalkan */
+  window.bulkInput.terapkan = (res) => {
+    const before = entriesOf(appState);
+    commit(diffEntries(before, entriesOf(res.state)));
+    const u = undo = { before, after: entriesOf(appState) };
+    return () => { undo = u; undoLast(); };
+  };
+  window.bulkInput.namaBagian = (sec) => SECTIONS[sec].label;
+  window.bulkInput.urutan = ORDER;
   const commit = (changes) => {
     changes.forEach((c) => applyChangeLocal(appState, c));
     promoteScheduledTasks();
