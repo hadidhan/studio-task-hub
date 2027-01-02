@@ -1,5 +1,5 @@
 /**
- * Studio Task Hub — Google Apps Script Backend (v23)
+ * Studio Task Hub — Google Apps Script Backend (v24)
  *
  * Cara pasang:
  * 1. Buka Google Spreadsheet → Extensions → Apps Script.
@@ -403,9 +403,10 @@ function filterStateForUser(state, user) {
     return ok;
   });
   copy.targets = (state.targets || []).filter((tg) => targetVisibleTo(state, user, tg));
-  // Task yang berada di KPI yang boleh dilihat ikut dikirim (supaya progres KPI akurat)
-  copy.weeklyTasks = (state.weeklyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId]));
-  copy.dailyTasks = (state.dailyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId] && !t.kpiTaskId));
+  // Task Koordinator di KPI yang boleh dilihat dikirim tanpa isinya, hanya supaya progres KPI tetap akurat
+  const tutup = (t) => (notKoor(t) ? t : { id: t.id, title: 'Task Koordinator', desc: '', role: t.role, assignee: t.assignee, kpiId: t.kpiId, date: t.date, scheduledDate: t.scheduledDate, done: !!t.done, doneAt: t.doneAt, removed: t.removed, progress: t.progress });
+  copy.weeklyTasks = (state.weeklyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId])).map(tutup);
+  copy.dailyTasks = (state.dailyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId] && !t.kpiTaskId)).map(tutup);
   copy.routineTemplates = (state.routineTemplates || []).filter(notKoor);
   copy.notesByDate = notes;
   copy.discordTemplates = templates;
@@ -534,5 +535,5 @@ function doPost(e) {
 }
 
 function doGet() {
-  return reply({ ok: true, app: 'Studio Task Hub', version: 19 });
+  return reply({ ok: true, app: 'Studio Task Hub', version: 24 });
 }
