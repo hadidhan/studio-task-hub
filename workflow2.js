@@ -137,6 +137,27 @@
     return items.length;
   }
 
+  /** buat order baru dari order lama; opt: spec, notes, team, canvas, files */
+  function createRepeat(src, opt) {
+    const n = {
+      id: uid('wf'), title: src.title, marketId: src.marketId, service: '', subtype: '', scopes: [], opts: [], desc: '', due: '', contact: '',
+      pic: currentUser.id, workers: [], status: 'new', progress: 0, revisions: [], createdAt: Date.now(), createdBy: currentUser.id, order: 1, stageId: '',
+      repeatOf: src.id, orderNo: ordersOf(src).length + 1,
+    };
+    if (opt.spec) { n.service = src.service || ''; n.subtype = src.subtype || ''; n.scopes = (src.scopes || []).slice(); n.opts = (src.opts || []).slice(); n.details = JSON.parse(JSON.stringify(detailsOf(src))); }
+    if (opt.notes) { n.desc = src.desc || ''; n.contact = src.contact || ''; }
+    if (opt.team) { n.pic = src.pic || currentUser.id; n.workers = (src.workers || []).slice(); }
+    n.lastAct = Date.now(); n.lastActBy = currentUser.id;
+    n.log = [{ at: Date.now(), by: currentUser.id, text: `Repeat order dari order ke-${orderRank(src)}` }];
+    appState.wfCards.push(n);
+    const map = linkFilesTo(n, opt.files);
+    if (src.refNotes) { n.refNotes = {}; Object.keys(map).forEach((k) => { if (src.refNotes[k]) n.refNotes[map[k]] = src.refNotes[k]; }); }
+    if (src.briefRefs) n.briefRefs = src.briefRefs.map((k) => map[k]).filter(Boolean);
+    if (src.thumb && map[src.thumb]) n.thumb = map[src.thumb];
+    if (opt.canvas) copyCanvas(src, n);
+    return n;
+  }
+
   function openRepeat(src) {
     const imgs = imgFiles(src), others = wfFilesOf(src).filter((f) => !isImg(f));
     const cvN = (appState.wfBriefItems || []).filter((i) => i.cardId === src.id && i.type !== 'config').length;
@@ -167,23 +188,7 @@
     });
     o.querySelector('[data-r=ok]').addEventListener('click', () => {
       const ck = (id) => o.querySelector('#' + id).checked;
-      const n = {
-        id: uid('wf'), title: src.title, marketId: src.marketId, service: '', subtype: '', scopes: [], opts: [], desc: '', due: '', contact: '',
-        pic: currentUser.id, workers: [], status: 'new', progress: 0, revisions: [], createdAt: Date.now(), createdBy: currentUser.id, order: 1, stageId: '',
-        repeatOf: src.id, orderNo: ordersOf(src).length + 1,
-      };
-      if (ck('rp-spec')) { n.service = src.service || ''; n.subtype = src.subtype || ''; n.scopes = (src.scopes || []).slice(); n.opts = (src.opts || []).slice(); n.details = JSON.parse(JSON.stringify(detailsOf(src))); }
-      if (ck('rp-notes')) { n.desc = src.desc || ''; n.contact = src.contact || ''; }
-      if (ck('rp-team')) { n.pic = src.pic || currentUser.id; n.workers = (src.workers || []).slice(); }
-      n.lastAct = Date.now(); n.lastActBy = currentUser.id;
-      n.log = [{ at: Date.now(), by: currentUser.id, text: `Repeat order dari order ke-${orderRank(src)}` }];
-      appState.wfCards.push(n);
-      const files = imgs.filter((f) => pick.has(f.id)).concat(ck('rp-files') ? others : []);
-      const map = linkFilesTo(n, files);
-      if (src.refNotes) { n.refNotes = {}; Object.keys(map).forEach((k) => { if (src.refNotes[k]) n.refNotes[map[k]] = src.refNotes[k]; }); }
-      if (src.briefRefs) n.briefRefs = src.briefRefs.map((k) => map[k]).filter(Boolean);
-      if (src.thumb && map[src.thumb]) n.thumb = map[src.thumb];
-      if (ck('rp-cv')) copyCanvas(src, n);
+      const n = createRepeat(src, { spec: ck('rp-spec'), notes: ck('rp-notes'), team: ck('rp-team'), canvas: ck('rp-cv'), files: imgs.filter((f) => pick.has(f.id)).concat(ck('rp-files') ? others : []) });
       save(); close(); renderWf2(); openCard(n);
       showToast(`Order ke-${n.orderNo} untuk ${n.title} dibuat ✅`);
     });
@@ -396,12 +401,49 @@
     return m ? m.id : '';
   }
 
-  function openCard(existing, initialTab) {
-    const isNew = !existing;
-    const card = existing || {
+  /* ---------- perubahan kartu: satu aturan untuk tampilan lama dan cozy ---------- */
+  function cardAct(card, a) {
+    if (a === 'prio') { card.prio = !card.prio; touch(card, card.prio ? 'Ditandai prioritas' : 'Prioritas dicabut'); }
+    else if (a === 'pause') { card.paused = !card.paused; touch(card, card.paused ? 'Dijeda' : 'Dilanjutkan'); }
+    else if (a === 'toqueue') { card.status = 'queue'; touch(card, 'Dipindah ke antrian' + (missing(card).length ? ' (brief belum lengkap)' : '')); }
+    else if (a === 'toprog') { card.status = 'wip'; card.stage = card.stage || (cfg().stages[0] || {}).id || ''; touch(card, 'Mark as On Progress'); }
+    else if (a === 'tocomplete') { card.status = 'done'; card.doneAt = Date.now(); card.progress = 100; touch(card, 'Mark as Completed'); }
+    else if (a === 'reopen') { card.status = 'wip'; card.progress = Math.min(card.progress || 90, 95); delete card.doneAt; touch(card, 'Dibuka kembali'); }
+  }
+  /** brief lengkap → otomatis masuk antrian market; true bila kartu pindah */
+  function briefChanged(card, text) {
+    if (stat(card) !== 'new' || missing(card).length) { touch(card, text); return false; }
+    card.status = 'queue'; card.stage = '';
+    touch(card, 'Brief lengkap → masuk antrian market');
+    return true;
+  }
+  function newCard() {
+    return {
       id: uid('wf'), title: '', marketId: defaultMarketFor(currentUser), service: '', subtype: '', scopes: [], opts: [], desc: '', due: '', contact: '',
       pic: currentUser.id, workers: [], status: 'new', progress: 0, revisions: [], createdAt: Date.now(), createdBy: currentUser.id, order: 1, stageId: '',
     };
+  }
+  /** simpan kartu baru; true bila briefnya lengkap dan langsung masuk antrian */
+  function addCard(card) {
+    const done = !missing(card).length;
+    card.status = done ? 'queue' : 'new';
+    card.lastAct = Date.now(); card.lastActBy = currentUser.id;
+    card.log = [{ at: Date.now(), by: currentUser.id, text: 'Kartu dibuat' + (done ? ' · brief lengkap → antrian' : '') }];
+    { const n = ordersOf(card).length; if (n > 1) card.orderNo = n; }
+    appState.wfCards.push(card); save();
+    return done;
+  }
+  function removeCard(card) {
+    appState.wfCards = appState.wfCards.filter((c) => c.id !== card.id);
+    appState.wfComments = (appState.wfComments || []).filter((m) => m.cardId !== card.id);
+    appState.wfBriefItems = (appState.wfBriefItems || []).filter((m) => m.cardId !== card.id);
+    appState.wfFiles = (appState.wfFiles || []).filter((m) => m.cardId !== card.id);
+    save();
+  }
+
+  function openCard(existing, initialTab) {
+    const isNew = !existing;
+    const card = existing || newCard();
     if (ov) closeCard();
     const ed = isNew || wfCanEdit(card);
     let tab = initialTab && initialTab !== 'act' ? initialTab : 'brief';
@@ -420,12 +462,7 @@
     const canDone = (r) => ed || wfInvolves(card, currentUser.id) || r.by === currentUser.id;
     function changed(text) {
       if (!persisted()) return;
-      // brief lengkap → otomatis masuk antrian market
-      if (stat(card) === 'new' && !missing(card).length) {
-        card.status = 'queue'; card.stage = '';
-        touch(card, 'Brief lengkap → masuk antrian market');
-        showToast('Brief lengkap ✅ — kartu pindah ke antrian ' + ((marketOf(card) || {}).name || ''));
-      } else touch(card, text);
+      if (briefChanged(card, text)) showToast('Brief lengkap ✅ — kartu pindah ke antrian ' + ((marketOf(card) || {}).name || ''));
       renderWf2();
     }
     let saveT = null;
@@ -692,34 +729,21 @@
       if (a === 'create') {
         const mis = missing(card);
         if (!String(card.title || '').trim()) { showToast('Isi nama client dulu'); return; }
-        const done = !mis.length;
-        card.status = done ? 'queue' : 'new';
-        card.lastAct = Date.now(); card.lastActBy = currentUser.id;
-        card.log = [{ at: Date.now(), by: currentUser.id, text: 'Kartu dibuat' + (done ? ' · brief lengkap → antrian' : '') }];
-        { const n = ordersOf(card).length; if (n > 1) card.orderNo = n; }
-        appState.wfCards.push(card); save();
+        const done = addCard(card);
         showToast(done ? 'Order tersimpan → antrian ' + ((marketOf(card) || {}).name || '') : 'Order tersimpan di New (brief ' + (REQ.length - mis.length) + '/' + REQ.length + ')');
         const saved = card; renderWf2(); closeCard(); openCard(saved); return;
       }
-      if (a === 'prio') { card.prio = !card.prio; touch(card, card.prio ? 'Ditandai prioritas' : 'Prioritas dicabut'); }
-      else if (a === 'pause') { card.paused = !card.paused; touch(card, card.paused ? 'Dijeda' : 'Dilanjutkan'); }
+      if (['prio', 'pause', 'toqueue', 'toprog', 'tocomplete', 'reopen'].includes(a)) cardAct(card, a);
       else if (a === 'thall') { showTh = !showTh; draw(); return; }
       else if (a === 'adddet') { detailsOf(card).push({ label: '', value: '' }); draw(); const l = ov.querySelectorAll('[data-dl]'); if (l.length) l[l.length - 1].focus(); return; }
-      else if (a === 'toqueue') { card.status = 'queue'; touch(card, 'Dipindah ke antrian' + (missing(card).length ? ' (brief belum lengkap)' : '')); }
-      else if (a === 'toprog') { card.status = 'wip'; card.stage = card.stage || (cfg().stages[0] || {}).id || ''; touch(card, 'Mark as On Progress'); }
-      else if (a === 'tocomplete') { card.status = 'done'; card.doneAt = Date.now(); card.progress = 100; touch(card, 'Mark as Completed'); }
-      else if (a === 'reopen') { card.status = 'wip'; card.progress = Math.min(card.progress || 90, 95); delete card.doneAt; touch(card, 'Dibuka kembali'); }
       else if (a === 'export') return openExport(card);
       else if (a === 'repeat') return openRepeat(card);
       else if (a === 'canvas') { closeCard(); return openBrief(card); }
       else if (a === 'del') {
         const b = ov.querySelector('[data-a=del]');
         if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Yakin hapus? Klik lagi'; return; }
-        appState.wfCards = appState.wfCards.filter((c) => c.id !== card.id);
-        appState.wfComments = (appState.wfComments || []).filter((m) => m.cardId !== card.id);
-        appState.wfBriefItems = (appState.wfBriefItems || []).filter((m) => m.cardId !== card.id);
-        appState.wfFiles = (appState.wfFiles || []).filter((m) => m.cardId !== card.id);
-        save(); showToast('Kartu dihapus'); return closeCard();
+        removeCard(card);
+        showToast('Kartu dihapus'); return closeCard();
       }
       renderWf2(); draw();
     }
@@ -735,10 +759,10 @@
   let canvasMissing = null;
   const STYLUS = '<svg class="x-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 19.5l2-5.6L15.8 4.6a2.1 2.1 0 013 0l.6.6a2.1 2.1 0 010 3l-9.3 9.3z" fill="#6c63d6"/><path d="M6.5 13.9l3.6 3.6" stroke="#fff" stroke-width="1.4"/><path d="M4.5 19.5l2.6-1 -1.6-1.6z" fill="#2f2a3d"/><path d="M14.2 6.2l3.6 3.6" stroke="#ffd24d" stroke-width="1.6"/></svg>';
 
-  function openExport(card) {
-    const o = document.createElement('div');
-    o.className = 'w2-ov w2-ov2';
-    document.body.appendChild(o);
+  /** host: panel cozy. Tanpa host, tampil sebagai popup */
+  function openExport(card, host) {
+    const o = host || document.createElement('div');
+    if (!host) { o.className = 'w2-ov w2-ov2'; document.body.appendChild(o); }
     card.briefSel = card.briefSel || {};
     card.refNotes = card.refNotes || {};
     const sel = (k) => card.briefSel[k] !== false;
@@ -845,9 +869,9 @@
       page.querySelector('[data-sec=refs]').innerHTML = '<h3>Gambar referensi</h3>' + refsHTML();
       renderNotes();
     }));
-    const close = () => { if (canvasUrlLocal) URL.revokeObjectURL(canvasUrlLocal); o.remove(); renderWf2(); };
+    const close = () => { if (canvasUrlLocal) URL.revokeObjectURL(canvasUrlLocal); if (host) return; o.remove(); renderWf2(); };
     o.querySelector('#x-close').addEventListener('click', close);
-    o.addEventListener('pointerdown', (e) => { if (e.target === o) close(); });
+    if (!host) o.addEventListener('pointerdown', (e) => { if (e.target === o) close(); });
 
     o.querySelector('#x-go').addEventListener('click', async () => {
       const msg = o.querySelector('#x-msg'), btn = o.querySelector('#x-go');
@@ -1058,7 +1082,9 @@
     const s = stat(c);
     return { done: s === 'done', label: s === 'new' ? 'Baru' : s === 'queue' ? 'Antrian' : s === 'wip' ? stageTitle(c) : 'Selesai', due: c.due || '' };
   };
-  window.wfInfo = { stat, stageTitle, lastAct, missing, svcOf, thumb: (c, sz) => imgSrc(thumbFile(c), sz) }; // dibaca tampilan cozy
+  // dipakai tampilan cozy (cozy.js)
+  window.wfInfo = { stat, stageTitle, lastAct, missing, svcOf, thumb: (c, sz) => imgSrc(thumbFile(c), sz), cfg, stageOf, subsOf, detailsOf, ordersOf, orderRank, clientNames,
+    imgSrc, isImg, imgFiles, thumbFile, driveId, dlUrl, touch, cardAct, briefChanged, newCard, addCard, removeCard, linkFilesTo, createRepeat, openExport, openCfg };
   window.renderWorkflow = renderWf2;
   window.openCardModal = function (existing, tab) { openCard(existing || null, tab); };
   window.openStageModal = function () { showToast('Tahap diatur di ⚙ Pengaturan'); };
