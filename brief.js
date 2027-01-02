@@ -88,7 +88,7 @@ function openBrief(card) {
   if (cv) closeBrief();
   const edit = wfCanEdit(card);
   const ov = document.createElement('div');
-  ov.className = 'cv-overlay';
+  ov.className = 'cv-overlay' + (window.cvHias && document.documentElement.classList.contains('cz') ? ' cvz' : ''); // cvz: tampilan cozy
   ov.id = 'cv-overlay';
   const pal = [['note', '📝', 'Catatan'], ['text', '🔤', 'Teks'], ['todo', '☑', 'To-do'], ['link', '🔗', 'Link'], ['column', '▥', 'Kolom'], ['board', '🗂', 'Board'], ['color', '🎨', 'Warna']];
   ov.innerHTML = `
@@ -122,6 +122,7 @@ function openBrief(card) {
     <div class="cv-gal hidden" id="cv-gal"><div class="cv-gal-h">🗂 Galeri Drive<span class="sp"></span><button type="button" id="cv-gal-sync" title="Cek isi folder Drive">🔄</button><button type="button" id="cv-gal-all" title="Taruh semua yang belum ada di kanvas">＋ Semua</button><button type="button" id="cv-gal-x">✕</button></div><div class="cv-gal-msg" id="cv-gal-msg"></div><div class="cv-gal-grid" id="cv-gal-grid"></div></div>
     <input type="file" id="cv-file" accept="image/*" multiple hidden />`;
   document.body.appendChild(ov);
+  if (window.cvHias) cvHias(ov);
   document.body.classList.add('cv-open');
   cv = { card, ov, panX: 40, panY: 40, scale: 1, board: '', sel: new Set(), mode: '', arrowFrom: null, undo: [], redo: [], pointers: new Map(), space: false, dragging: false };
   ov.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => cvAction(b.dataset.act)));
@@ -182,6 +183,7 @@ function cvRenderCrumbs() {
   const parts = [`<button type="button" class="cv-crumb ${path.length ? '' : 'cur'}" data-board="">🎨 ${escapeHTML(cv.card.title)}</button>`]
     .concat(path.map((b, i) => `<span class="cv-sep">›</span><button type="button" class="cv-crumb ${i === path.length - 1 ? 'cur' : ''}" data-board="${escapeHTML(b.id)}">🗂 ${escapeHTML(b.title || 'Board')}</button>`));
   box.innerHTML = parts.join('');
+  if (window.cvHias) cvHias(box);
   box.querySelectorAll('.cv-crumb').forEach((b) => b.addEventListener('click', () => cvGoBoard(b.dataset.board)));
 }
 
@@ -231,14 +233,15 @@ function cvFit(initial) {
   const vp = document.getElementById('cv-viewport').getBoundingClientRect();
   if (!els.length) {
     cv.scale = 1; cv.panX = 40; cv.panY = 40; cvApplyTransform();
-    if (initial) cvHint(cvCanEdit() ? 'Kanvas kosong: pilih kartu dari bar kiri (klik atau seret), atau pakai 📋 Template. Klik dua kali di kanvas untuk catatan cepat.' : 'Board ini masih kosong.', 7000);
+    if (initial) cvHint(cvCanEdit() ? cv.ov.classList.contains('cvz') ? 'Kanvas masih kosong. Pilih atau seret elemen di bawah, atau klik dua kali untuk catatan cepat.' : 'Kanvas kosong: pilih kartu dari bar kiri (klik atau seret), atau pakai 📋 Template. Klik dua kali di kanvas untuk catatan cepat.' : 'Board ini masih kosong.', 7000);
     return;
   }
   const rs = els.map(cvElRect);
   const minX = Math.min(...rs.map((r) => r.x)), minY = Math.min(...rs.map((r) => r.y));
   const maxX = Math.max(...rs.map((r) => r.x + r.w)), maxY = Math.max(...rs.map((r) => r.y + r.h));
-  const s = Math.min(1.2, Math.max(0.2, Math.min((vp.width - 80) / Math.max(1, maxX - minX), (vp.height - 80) / Math.max(1, maxY - minY))));
-  cv.scale = s; cv.panX = 40 - minX * s; cv.panY = 40 - minY * s;
+  const z = cv.ov.classList.contains('cvz'), t = z ? 88 : 40, h = vp.height - (z ? 192 : 80); // cozy: tombol mengambang di atas dan bawah
+  const s = Math.min(1.2, Math.max(0.2, Math.min((vp.width - 80) / Math.max(1, maxX - minX), h / Math.max(1, maxY - minY))));
+  cv.scale = s; cv.panX = 40 - minX * s; cv.panY = t - minY * s;
   cvApplyTransform();
 }
 
@@ -411,6 +414,7 @@ function cvBuild(it, free) {
   if (edit && free && it.type === 'image') el.insertAdjacentHTML('beforeend', '<div class="cv-rot" title="Putar bebas (Shift = per 15°)">⟳</div>');
   if (free && it.type === 'image' && it.rot) el.style.transform = `rotate(${it.rot}deg)`;
   { const ed = cvEditorOf(it); if (ed) { const b = document.createElement('div'); b.className = 'cv-presence'; b.textContent = '✏️ ' + ed + ' sedang mengedit'; el.appendChild(b); el.classList.add('cv-busy'); } }
+  if (window.cvHias) cvHias(el);
   return el;
 }
 
@@ -851,6 +855,7 @@ function cvRenderCtx() {
   if (one && one.type === 'arrow') h += `<button type="button" data-ctx="curve" title="${one.bend || one.cc ? 'Jadikan lurus' : 'Lengkungkan'}">${one.bend || one.cc ? '╱' : '⌒'}</button><button type="button" data-ctx="rev" title="Balik arah">⇄</button><button type="button" data-ctx="dash" title="Garis putus-putus">${one.dash ? '━' : '┅'}</button>`;
   h += '<button type="button" data-ctx="del" title="Hapus (Del)">🗑</button>';
   box.innerHTML = h;
+  if (window.cvHias) cvHias(box);
   box.classList.remove('hidden');
   box.querySelectorAll('.cv-sw').forEach((b) => b.addEventListener('click', () => cvSetColor(b.dataset.color)));
   box.querySelectorAll('[data-ctx]').forEach((b) => b.addEventListener('click', () => cvCtxAction(b.dataset.ctx)));
@@ -928,7 +933,7 @@ function cvStackIntoColumn(items) {
 /* ---------- membuat kartu ---------- */
 function cvSpot() {
   const vp = document.getElementById('cv-viewport').getBoundingClientRect();
-  const c = cvToWorld(vp.left + vp.width / 2, vp.top + vp.height / 2);
+  const c = cvToWorld(vp.left + vp.width / 2, vp.top + vp.height * (vp.width < 900 && cv.ov.matches('.cvz.tambah') ? 0.32 : 0.5)); // di HP baki menutupi separuh bawah
   const n = cvFree().length % 6;
   return { x: Math.round(c.x - 110 + n * 16), y: Math.round(c.y - 70 + n * 16) };
 }
@@ -942,7 +947,7 @@ function cvCreate(type, drop, extra) {
     const ar = { id: cvNewId(), cardId: cv.card.id, board: (drop && drop.board !== undefined ? drop.board : cv.board) || '', type: 'arrow', x1: Math.round(s0.x), y1: Math.round(s0.y), x2: Math.round(s0.x + 180), y2: Math.round(s0.y) };
     appState.wfBriefItems.push(ar);
     cvSave(); cvRender(); cvSetSel([ar.id]);
-    cvHint('Seret titik biru di ujung panah ke kartu. Lepas di tepi = titik tetap, di tengah = otomatis. Titik tengah = lengkungkan.', 6000);
+    cvHint('Seret titik di ujung panah ke kartu. Lepas di tepi = titik tetap, di tengah = otomatis. Titik tengah = lengkungkan.', 6000);
     return ar;
   }
   cvPush();

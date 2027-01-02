@@ -979,6 +979,7 @@ function promoteScheduledTasks() {
         scheduledFor: w.scheduledDate,
         ...(linked ? { kpiId: w.kpiId, kpiTaskId: w.id } : {}),
         ...(w.wfCardId ? { wfCardId: w.wfCardId } : {}),
+        ...(w.jurnal ? { jurnal: w.jurnal } : {}), // dari rencana di Jurnal studio
       });
     }
     if (linked) w.promoted = true;

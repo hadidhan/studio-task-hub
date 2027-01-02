@@ -26,7 +26,7 @@ html = sub1(r'(<body[^>]*>)', lambda m: m[1] + f'''
 </div>''', html)
 html = sub1(r'<script src="config\.js', f'<script src="beta.js?v={stamp}"></script>\n  <script src="config.js', html)
 (out / 'index.html').write_text(html)
-for css in ('styles.css', 'cozy.css'):
+for css in ('styles.css', 'kanvas.css', 'cozy.css'):
     shutil.copy(repo / css, out / css)
 
 for name in re.findall(r'<script src="([\w.-]+)\?', html):
