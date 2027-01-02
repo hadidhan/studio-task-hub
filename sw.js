@@ -1,9 +1,9 @@
 /* Studio Task Hub — Service Worker
    Strategi "network first": selalu ambil versi terbaru kalau online,
    pakai salinan tersimpan kalau sedang offline. */
-const CACHE = 'studio-task-hub-v89';
+const CACHE = 'studio-task-hub-v90';
 const CORE = [
-  './', './index.html', './styles.css?v=88', './kanvas.css?v=88', './config.js?v=88', './i18n.js?v=88', './app.js?v=88', './brief.js?v=88', './workflow2.js?v=88', './stats.js?v=88', './bulk.js?v=88', './cozy.css?v=88', './remix-engine.js?v=88', './luxia-data.js?v=88', './luxia-web.js?v=88', './cozy.js?v=88', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=89', './kanvas.css?v=89', './config.js?v=89', './i18n.js?v=89', './app.js?v=89', './brief.js?v=89', './workflow2.js?v=89', './stats.js?v=89', './bulk.js?v=89', './cozy.css?v=89', './remix-engine.js?v=89', './luxia-data.js?v=89', './luxia-web.js?v=89', './cozy.js?v=89', './manifest.webmanifest',
   './icons/icon-192.png?v=22', './icons/icon-512.png?v=22',
 ];
 

@@ -3061,7 +3061,7 @@ function renderRoutinesAndSettings() {
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <div class="task-title">${escapeHTML(u.name)}</div>
-            <div class="task-desc">ID: <code>${escapeHTML(u.id)}</code></div>
+            <div class="task-desc">ID: <code>${escapeHTML(u.masuk || u.id)}</code></div>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             ${u.id === currentUser.id
@@ -3231,7 +3231,7 @@ async function addMember() {
   const pass = document.getElementById('new-member-pass').value.trim();
   if (!name) return say('Isi nama anggota.');
   if (!/^[a-z0-9._-]{3,20}$/.test(id)) return say('User ID 3–20 karakter: huruf kecil, angka, titik, - atau _ (tanpa spasi).');
-  if (appState.users.some((u) => u.id === id)) return say('User ID itu sudah dipakai.');
+  if (appState.users.some((u) => u.id === id || u.masuk === id)) return say('User ID itu sudah dipakai.');
   if (pass.length < 6) return say('Password awal minimal 6 karakter.');
   appState.users.push({ id, name, role, passwordHash: await hashPassword(pass) });
   addPasswordLog(id);
@@ -5597,7 +5597,7 @@ async function handleLogin(e) {
     matched = result.user;
   } else if (result.mode === 'local') {
     matched = appState.users.find(
-      (u) => u.id.toLowerCase() === idInput && u.passwordHash === passHash
+      (u) => (u.id.toLowerCase() === idInput || u.masuk === idInput) && u.passwordHash === passHash
     );
   }
 
