@@ -658,7 +658,7 @@ function isUserBusy() {
 
 function safeRenderAfterSync() {
   if (!currentUser) return;
-  try { checkMentions(); if (window.chatCheck) window.chatCheck(); } catch (e) {}
+  try { checkMentions(); } catch (e) {}
   if (isUserBusy()) {
     needsRender = true;
     return;
@@ -979,6 +979,9 @@ function promoteScheduledTasks() {
         scheduledFor: w.scheduledDate,
         ...(linked ? { kpiId: w.kpiId, kpiTaskId: w.id } : {}),
         ...(w.wfCardId ? { wfCardId: w.wfCardId } : {}),
+        ...(taskProgress(w) ? { progress: w.progress } : {}), // task yang ditunda membawa progres dan catatannya
+        ...(w.notes ? { notes: w.notes } : {}),
+        ...(w.jurnal ? { jurnal: w.jurnal } : {}), // dari rencana di Jurnal studio
       });
     }
     if (linked) w.promoted = true;
@@ -1470,12 +1473,40 @@ function roleSuit(role) {
    Daily Routine Auto-Generator
    ========================================================================== */
 
+/* ---------- Jadwal task rutin ----------
+   Disimpan sebagai kalimat di template (jadwal): "Tiap hari", "Hari kerja", "Tiap Senin, Rabu", "Tiap 2 hari mulai 2027-01-02", "Tanggal 1, 15".
+   Template lama tanpa jadwal tetap muncul tiap hari. */
+const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+function bacaJadwal(h) {
+  const s = String(h || '');
+  let a;
+  if (s === 'Hari kerja') return { m: 'hari', d: [1, 2, 3, 4, 5] };
+  if ((a = s.match(/^Tiap (\d+) hari mulai (\d{4}-\d\d-\d\d)$/))) return { m: 'jarak', n: Math.max(1, +a[1]), a: a[2] };
+  if ((a = s.match(/^Tanggal ([\d, ]+)$/))) return { m: 'tgl', t: a[1].split(',').map(Number).filter((n) => n > 0 && n < 32) };
+  const d = s.replace(/^Tiap /, '').split(',').map((x) => NAMA_HARI.indexOf(x.trim())).filter((i) => i >= 0);
+  return { m: 'hari', d: d.length ? d : [0, 1, 2, 3, 4, 5, 6] };
+}
+function tulisJadwal(j) {
+  if (j.m === 'jarak') return `Tiap ${j.n} hari mulai ${j.a}`;
+  if (j.m === 'tgl') return `Tanggal ${[...j.t].sort((a, b) => a - b).join(', ')}`;
+  if (j.d.length === 7) return 'Tiap hari';
+  return [...j.d].sort().join() === '1,2,3,4,5' ? 'Hari kerja' : `Tiap ${[1, 2, 3, 4, 5, 6, 0].filter((i) => j.d.includes(i)).map((i) => NAMA_HARI[i]).join(', ')}`;
+}
+/** Tanggal 29–31 jatuh di hari terakhir untuk bulan yang lebih pendek */
+function jadwalCocok(h, dateISO) {
+  const j = bacaJadwal(h), d = new Date(dateISO + 'T12:00:00');
+  if (j.m === 'hari') return j.d.includes(d.getDay());
+  if (j.m === 'jarak') { const n = daysBetweenISO(j.a, dateISO); return n >= 0 && n % j.n === 0; }
+  const akhir = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return j.t.includes(d.getDate()) || (d.getDate() === akhir && j.t.some((t) => t > akhir));
+}
+
 function generateRoutinesForDate(dateISO, silent = true) {
   if (!appState || !appState.routineTemplates) return 0;
   let added = 0;
 
   appState.routineTemplates.forEach((tpl) => {
-    if (!tpl.active) return;
+    if (!tpl.active || !jadwalCocok(tpl.jadwal, dateISO)) return;
     if (!canViewItem(tpl)) return;
 
     const alreadyExists = appState.dailyTasks.some(
@@ -1611,6 +1642,7 @@ function updateHeaderUI() {
     const b = document.getElementById(id);
     if (b) b.classList.toggle('hidden', !canAccessMarket());
   });
+  ['drawer-bulk-btn', 'side-bulk-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isKoordinator()));
   const heroActions = document.getElementById('hero-peach-actions');
   if (heroActions) {
     heroActions.style.gridTemplateColumns = canAccessMarket() ? '1fr 1fr' : '1fr';
@@ -3031,7 +3063,7 @@ function renderRoutinesAndSettings() {
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <div class="task-title">${escapeHTML(u.name)}</div>
-            <div class="task-desc">ID: <code>${escapeHTML(u.id)}</code></div>
+            <div class="task-desc">ID: <code>${escapeHTML(u.masuk || u.id)}</code></div>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             ${u.id === currentUser.id
@@ -3201,7 +3233,7 @@ async function addMember() {
   const pass = document.getElementById('new-member-pass').value.trim();
   if (!name) return say('Isi nama anggota.');
   if (!/^[a-z0-9._-]{3,20}$/.test(id)) return say('User ID 3–20 karakter: huruf kecil, angka, titik, - atau _ (tanpa spasi).');
-  if (appState.users.some((u) => u.id === id)) return say('User ID itu sudah dipakai.');
+  if (appState.users.some((u) => u.id === id || u.masuk === id)) return say('User ID itu sudah dipakai.');
   if (pass.length < 6) return say('Password awal minimal 6 karakter.');
   appState.users.push({ id, name, role, passwordHash: await hashPassword(pass) });
   addPasswordLog(id);
@@ -4240,7 +4272,7 @@ function mentionsForMe() {
   }));
   return out.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
-const CHAT_CARD = '__chat';
+const CHAT_CARD = '__chat'; // chat tim sudah dihapus; pesan lama tetap ada di data, jadi harus tetap dilewati
 const NOTIF_VERB = { cmt: 'menyebutmu di komentar', rev: 'menyebutmu di revisi', revdone: 'menandai revisimu selesai' };
 
 function osNotify(title, body, tag, data) {
@@ -5192,6 +5224,27 @@ function renderPickList(boxId, items, selected, storeKey) {
   );
 }
 
+/* Catatan task disimpan per hari, supaya task yang berlanjut ke besok tidak mengulang catatan kemarin di laporan */
+function setTaskNote(task, text) {
+  const notes = { ...task.notes };
+  if (text.trim()) notes[task.date] = text.trim();
+  else delete notes[task.date];
+  task.notes = notes;
+}
+/* Tiap baris menjadi poin "* " yang dikenali Discord dan WhatsApp. Bintang yang sudah ada dibiarkan; *tebal* bukan poin */
+function notePoints(text) {
+  return text.split('\n').filter((l) => l.trim()).map((l) => {
+    const [, indent, body] = l.match(/^(\s*)(.*?)\s*$/);
+    const m = body.match(/^(?:\*\s+|[-•]\s*|\*(?=[^*]+$))(.+)$/);
+    return `${indent}* ${m ? m[1] : body}`;
+  }).join('\n');
+}
+function reportNotes(tasks, general) {
+  const taskNotes = tasks.map((t) => t.notes?.[t.date]).filter(Boolean);
+  if (!taskNotes.length) return general?.trim() || '-';
+  return [general || '', ...taskNotes].map(notePoints).filter(Boolean).join('\n');
+}
+
 function buildTaskReport() {
   const tasks = byOrder(liveDaily().filter((t) => t.date === selectedDate && t.assignee === currentUser.id));
   const notes = getNotesForDate(selectedDate);
@@ -5200,7 +5253,7 @@ function buildTaskReport() {
     todo_numbered: tasks.length
       ? tasks.map((t, idx) => `${idx + 1}. ${t.title} ${reportTaskMark(t)}`.trimEnd()).join('\n')
       : '1. (Belum ada task hari ini)',
-    catatan: notes.catatan?.trim() || '-',
+    catatan: reportNotes(tasks, notes.catatan),
     challenge: notes.challenge?.trim() || '-',
     // template lama yang masih memuat market tetap berjalan
     market_blocks: '',
@@ -5546,7 +5599,7 @@ async function handleLogin(e) {
     matched = result.user;
   } else if (result.mode === 'local') {
     matched = appState.users.find(
-      (u) => u.id.toLowerCase() === idInput && u.passwordHash === passHash
+      (u) => (u.id.toLowerCase() === idInput || u.masuk === idInput) && u.passwordHash === passHash
     );
   }
 
@@ -5704,10 +5757,9 @@ async function init() {
     if (document.visibilityState === 'visible') scheduleSync(j);
     else if (++bgTick % 2 === 0) scheduleSync(j);
   }, 60000);
-  // klik notifikasi perangkat → buka kartu / chat
+  // klik notifikasi perangkat → buka kartu
   const openFromNotif = (d) => {
     if (!d || !currentUser) return;
-    if (d.chat && window.chatOpen) return window.chatOpen();
     const card = (appState.wfCards || []).find((c) => c.id === d.card);
     if (card) { switchTab('workflow'); openCardModal(card, d.tab || ''); }
   };
@@ -5715,7 +5767,6 @@ async function init() {
   setTimeout(() => {
     const h = location.hash;
     if (/^#card=/.test(h)) openFromNotif({ card: decodeURIComponent(h.slice(6)) });
-    else if (h === '#chat') openFromNotif({ chat: 1 });
     if (h) history.replaceState(null, '', location.pathname + location.search);
   }, 1500);
   document.addEventListener('click', () => {
@@ -6057,7 +6108,8 @@ async function init() {
   });
 }
 
-init();
+// Tunggu brief.js, workflow2.js, dll. termuat: renderAll memakai fungsinya
+document.addEventListener('DOMContentLoaded', init);
 
 // PWA: supaya bisa dipasang di HP ("Tambahkan ke Layar Utama")
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

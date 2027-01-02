@@ -67,7 +67,25 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 
 ---
 
-## 5. Riwayat Versi
+## 5. Versi Beta
+Perubahan baru dicoba di beta dulu, baru masuk ke aplikasi yang dipakai tim.
+
+1. Kode baru masuk ke branch `beta`.
+2. `python3 tools/build_beta.py <folder>` membuat versi beta. Hasilnya disimpan di folder `beta/` pada branch `main`, sehingga tampil di `<alamat aplikasi>/beta/`. File aplikasi asli di `main` tidak disentuh.
+3. Setelah disetujui, branch `beta` digabung ke `main`.
+
+Beta menyimpan datanya sendiri di browser dan dimulai dengan data contoh. Unggah file dimatikan di beta, supaya Drive tim tidak tersentuh. Untuk data bersama antar tester, sambungkan beta ke Google Spreadsheet khusus beta (cara di bagian 3), **jangan** ke spreadsheet tim.
+
+---
+
+## 6. Riwayat Versi
+
+### v82
+- **📥 Input Massal** (menu khusus Koordinator): tempel satu script JSON untuk menambah, mengubah, atau menghapus banyak market, target, KPI, task/timeline, dan task rutin sekaligus. **Periksa** menampilkan semua perubahan dulu; kalau ada satu kesalahan, tidak ada yang diterapkan. Input terakhir bisa dibatalkan selama aplikasi belum dimuat ulang.
+- **Salin panduan format**: aturan, contoh, dan daftar kode anggota/market untuk diberikan ke Claude yang membuat script. **Salin data sekarang**: isi Task Hub dalam format yang sama, untuk diedit lalu dimasukkan lagi.
+- Script hanya data dan tidak dijalankan sebagai kode. Akun, password, dan alamat penyimpanan tidak bisa diubah lewat sini. Tidak perlu ubah Apps Script.
+- Perbaikan: memuat ulang aplikasi saat masih login tidak lagi memunculkan "Ada masalah saat menampilkan data".
+- Cek logika: `node tests/bulk.test.js`.
 
 ### v81
 - **📦 Penyimpanan File bersama** (Pengaturan, khusus Koordinator): satu daftar Drive untuk semua market. Unggahan masuk ke Drive teratas yang masih punya ruang (sisa ≥ 200 MB setelah file masuk); kalau penuh otomatis ke Drive berikutnya. Bar pemakaian tiap Drive, urutan bisa diubah, tombol isi dari penyimpanan market lama.
@@ -106,8 +124,7 @@ Setelah alamat Google Sheets ditempel di aplikasi atau dibuka lewat link undanga
 - Tab File: tampilan **daftar / grid** (thumbnail besar).
 - Revisi: Enter = baris baru (tampil apa adanya), **@nama** atau tombol @PIC/pengerja → notifikasi lonceng & perangkat. Revisi bisa **dikonfirmasi selesai** oleh PIC, pengerja, pembuat revisi, atau admin; pembuat revisi dapat notifikasi.
 - Workflow: kartu bergaris & bernuansa **warna market**, kolom market dengan pita warna di atas. Kontras tema gelap/terang dinaikkan.
-- **💬 Chat tim** di pojok kanan bawah (cadangan saat WA/Discord bermasalah). Notifikasinya hanya di chat (lencana + notifikasi perangkat), tidak di lonceng. Tidak perlu ubah Apps Script.
-- Notifikasi perangkat: data tetap ditarik saat jendela tidak aktif (tiap ±2 menit) sehingga notifikasi muncul di Windows/HP selama aplikasi terbuka. Tombol **Tes notifikasi perangkat** di Pengaturan. Klik notifikasi membuka kartu/chat.
+- Notifikasi perangkat: data tetap ditarik saat jendela tidak aktif (tiap ±2 menit) sehingga notifikasi muncul di Windows/HP selama aplikasi terbuka. Tombol **Tes notifikasi perangkat** di Pengaturan. Klik notifikasi membuka kartu.
 - Animasi: popup, pindah tab, kartu (hover/klik), tombol.
 
 ### v65

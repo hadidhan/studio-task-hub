@@ -1,5 +1,5 @@
 /**
- * Studio Task Hub — Google Apps Script Backend (v23)
+ * Studio Task Hub — Google Apps Script Backend (v24)
  *
  * Cara pasang:
  * 1. Buka Google Spreadsheet → Extensions → Apps Script.
@@ -274,6 +274,21 @@ function effRole(state, item) {
   return item.role || null;
 }
 
+/** Nama baru: terisi, tidak terlalu panjang, belum dipakai anggota lain */
+function namaBoleh(state, before, after) {
+  if (after.name === before.name) return true;
+  const n = typeof after.name === 'string' ? after.name.trim().toLowerCase() : '';
+  return n.length > 0 && n.length <= 40 && !/[<>&"'`\\]/.test(n) &&
+    !(state.users || []).some((u) => u.id !== before.id && String(u.name).toLowerCase() === n);
+}
+
+/** ID masuk pilihan anggota (kolom `masuk`); ID asli tetap dipakai di semua data */
+function masukBoleh(state, before, after) {
+  if (after.masuk === undefined || after.masuk === before.masuk) return true;
+  return typeof after.masuk === 'string' && /^[a-z0-9._-]{3,20}$/.test(after.masuk) &&
+    !(state.users || []).some((u) => u.id !== before.id && (String(u.id).toLowerCase() === after.masuk || u.masuk === after.masuk));
+}
+
 /** Siapa boleh mengubah item ini? */
 function canWrite(state, user, change) {
   if (user.role === 'koordinator') return true;
@@ -306,13 +321,14 @@ function canWrite(state, user, change) {
     case 'routineTemplates':
       return false;
     case 'users':
-      // Anggota hanya boleh mengganti password miliknya sendiri (nama & role tetap)
+      // Anggota hanya boleh mengganti nama, ID masuk, dan password miliknya sendiri (role tetap)
       return (
         key === user.id &&
         !!before &&
         !!after &&
         after.id === before.id &&
-        after.name === before.name &&
+        namaBoleh(state, before, after) &&
+        masukBoleh(state, before, after) &&
         after.role === before.role &&
         typeof after.passwordHash === 'string' &&
         after.passwordHash.length > 0
@@ -387,25 +403,25 @@ function filterStateForUser(state, user) {
     return ok;
   });
   copy.targets = (state.targets || []).filter((tg) => targetVisibleTo(state, user, tg));
-  // Task yang berada di KPI yang boleh dilihat ikut dikirim (supaya progres KPI akurat)
-  copy.weeklyTasks = (state.weeklyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId]));
-  copy.dailyTasks = (state.dailyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId] && !t.kpiTaskId));
+  // Task Koordinator di KPI yang boleh dilihat dikirim tanpa isinya, hanya supaya progres KPI tetap akurat
+  const tutup = (t) => (notKoor(t) ? t : { id: t.id, title: 'Task Koordinator', desc: '', role: t.role, assignee: t.assignee, kpiId: t.kpiId, date: t.date, scheduledDate: t.scheduledDate, done: !!t.done, doneAt: t.doneAt, removed: t.removed, progress: t.progress });
+  copy.weeklyTasks = (state.weeklyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId])).map(tutup);
+  copy.dailyTasks = (state.dailyTasks || []).filter((t) => notKoor(t) || (t.kpiId && visibleKpi[t.kpiId] && !t.kpiTaskId)).map(tutup);
   copy.routineTemplates = (state.routineTemplates || []).filter(notKoor);
   copy.notesByDate = notes;
   copy.discordTemplates = templates;
   delete copy.passwordLog; // riwayat ganti password hanya untuk Koordinator
   // Hash password orang lain tidak dikirim (hanya milik sendiri)
   copy.users = (state.users || []).map((u) =>
-    u.id === user.id ? u : { id: u.id, name: u.name, role: u.role }
+    u.id === user.id ? u : { id: u.id, name: u.name, role: u.role, masuk: u.masuk }
   );
   return copy;
 }
 
 function authenticate(state, auth) {
   if (!auth || !auth.id || !auth.hash) return null;
-  const u = (state.users || []).find(
-    (x) => String(x.id).toLowerCase() === String(auth.id).toLowerCase() && x.passwordHash === auth.hash
-  );
+  const id = String(auth.id).toLowerCase();
+  const u = (state.users || []).find((x) => (String(x.id).toLowerCase() === id || x.masuk === id) && x.passwordHash === auth.hash);
   return u ? { id: u.id, name: u.name, role: u.role } : null;
 }
 
@@ -519,5 +535,5 @@ function doPost(e) {
 }
 
 function doGet() {
-  return reply({ ok: true, app: 'Studio Task Hub', version: 19 });
+  return reply({ ok: true, app: 'Studio Task Hub', version: 24 });
 }

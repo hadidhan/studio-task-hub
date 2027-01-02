@@ -1,0 +1,9 @@
+// Hak anggota atas nama, ID masuk, dan password sendiri di Code.gs. Jalankan: node tests/server.test.js
+const fs=require('fs'),a=require('assert'),c=new Function('SpreadsheetApp','LockService','ContentService',fs.readFileSync(__dirname+'/../google-apps-script/Code.gs','utf8')+';return {canWrite,authenticate,filterStateForUser}')({}, {}, {});
+const st={users:[{id:'bos',name:'Bos',role:'koordinator',passwordHash:'h0'},{id:'ila',name:'Ila',role:'ilustrator',passwordHash:'h1'},{id:'adi',name:'Adi',role:'admin',passwordHash:'h2',masuk:'adi.baru'}]},u=st.users[1],t=(x,key='ila')=>c.canWrite(st,u,{k:'users:'+key,v:{...u,...x}});
+a(t({name:'Ila Baru'}));a(!t({name:'bos'}));a(!t({name:' '}));a(!t({name:'<b>'}));a(t({masuk:'ila.k'}));a(!t({masuk:'bos'}));a(!t({masuk:'adi.baru'}));a(!t({masuk:'a b'}));a(!t({role:'koordinator'}));a(!t({name:'x'},'adi'));a(t({passwordHash:'zz'}));
+a.equal(c.authenticate(st,{id:'adi.baru',hash:'h2'}).id,'adi');a.equal(c.authenticate(st,{id:'ADI',hash:'h2'}).id,'adi');a(!c.authenticate(st,{id:'adi.baru',hash:'h1'}));
+const f=c.filterStateForUser({...st,kpis:[],targets:[]},{id:'ila',role:'ilustrator'});a(!f.users[2].passwordHash);a.equal(f.users[2].masuk,'adi.baru');
+const K={...st,targets:[],kpis:[{id:'k',v:2,pic:'ila',category:'produksi'}],weeklyTasks:[{id:'w1',title:'Rahasia',desc:'x',notes:{a:'b'},assignee:'bos',kpiId:'k',done:true,scheduledDate:'2027-01-02'},{id:'w2',title:'Rahasia lain',assignee:'bos',kpiId:''},{id:'w3',title:'Punya Ila',assignee:'ila',kpiId:'k'}],dailyTasks:[{id:'d1',title:'Rahasia',assignee:'bos',kpiId:'k'}]},g=c.filterStateForUser(K,{id:'ila',role:'ilustrator'}),j=JSON.stringify(g);
+a(!/Rahasia|"notes"/.test(j));a.deepEqual(g.weeklyTasks.map(x=>x.id),['w1','w3']);a(g.weeklyTasks[0].done);a.equal(g.weeklyTasks[1].title,'Punya Ila');a(/Rahasia/.test(JSON.stringify(c.filterStateForUser(K,{id:'bos',role:'koordinator'}))));
+console.log('Hak akun di server: semua cek lolos');

@@ -100,6 +100,8 @@
     draw(ov);
   }
 
+  // dipakai Dashboard cozy
+  window.statsInfo = (days, noRoutine) => { const s = { ...st }; Object.assign(st, { days, who: 'all', noRoutine: !!noRoutine }); try { return collect(); } finally { Object.assign(st, s); } };
   window.openTaskStats = open;
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#daily-stats-btn')) open(); });
 })();

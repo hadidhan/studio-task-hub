@@ -1268,12 +1268,12 @@ const isiStg=()=>{const a=userById(aku())||currentUser,brs=(k,t,v,f)=>`<button t
   +brs('nama','Nama',a.name,inp('v','Nama baru',a.name,'maxlength="40" autocomplete="off"'))
   +brs('id','User ID',a.masuk||a.id,inp('v','User ID baru',a.masuk||a.id,'maxlength="20" autocapitalize="off" spellcheck="false" autocomplete="off"')+`<p>Dipakai saat masuk.${a.masuk&&a.masuk!==a.id?` ID awalmu, ${esc(a.id)}, juga tetap bisa.`:' ID yang sekarang juga tetap bisa.'}</p>`)
   +brs('pass','Password','Ganti',pw('l','Password sekarang','current-password')+pw('b','Password baru','new-password')+pw('u','Ulangi password baru','new-password')+'<button type="button" class="tx" data-st="lihat" aria-pressed="false">Lihat password</button>')
-  +sk('ing','Pengingat di perangkat ini',betaStorage.getItem(REMINDER_KEY)!=='off')+sk('dc','Pakai aplikasi Discord',betaStorage.getItem(DISCORD_APP_KEY)==='on')};
+  +sk('ing','Pengingat di perangkat ini',betaStorage.getItem(REMINDER_KEY)!=='off')+sk('dc','Pakai aplikasi Discord',betaStorage.getItem(DISCORD_APP_KEY)==='on')+'<button type="button" id="keluar" data-st="keluar">Keluar akun</button>'};
 const stg=(on,f=true)=>{STG='';$('stg').hidden=!on;$('menu').classList.toggle('stg',on);if(on)isiStg();$('menu').scrollTop=0;if(f)(on?$('stg').querySelector('button'):$('kst')).focus({preventScroll:true})};
 $('kst').onclick=()=>stg(true);
 $('stg').onclick=e=>{const b=e.target.closest('button'),d=b?.dataset;if(!b)return;
   if('tm' in d){TEMA=d.tm;try{betaStorage.setItem(KT,TEMA)}catch{}waktu();for(const x of $('stg').querySelectorAll('[data-tm]'))x.setAttribute('aria-pressed',x===b);return}
-  const k=d.st;if(!k)return;if(k==='balik')return stg(false);
+  const k=d.st;if(!k)return;if(k==='balik')return stg(false);if(k==='keluar'){menu(false);return logout()}
   if(k==='ing'||k==='dc'){const on=b.getAttribute('aria-checked')!=='true';betaStorage.setItem(k==='ing'?REMINDER_KEY:DISCORD_APP_KEY,on?'on':'off');for(const x of[b,b.lastElementChild])x.setAttribute('aria-checked',on);return}
   if(k==='lihat'){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.textContent=on?'Sembunyikan password':'Lihat password';for(const i of b.form.querySelectorAll('input'))i.type=on?'text':'password';return}
   STG=STG===k?'':k;isiStg();const i=$('stg').querySelector('form input');if(i){i.focus({preventScroll:true});if(STG!=='pass')i.select();i.form.scrollIntoView({block:'nearest'})}else $('stg').querySelector(`[data-st=${k}]`).focus()};
@@ -1285,7 +1285,7 @@ $('stg').onsubmit=async e=>{e.preventDefault();const f=e.target,k=f.dataset.sf,v
 const menu=on=>{if(on)lon(false);if(!on&&!$('stg').hidden)setTimeout(()=>$('menu').inert&&stg(false,false),calm?0:350);$('menu').classList.toggle('off',!on);$('menu').inert=!on;$('av').setAttribute('aria-expanded',on)};
 $('av').onclick=()=>menu($('menu').classList.contains('off'));addEventListener('pointerdown',e=>{if(aktif()&&!e.target.closest?.('#menu,#av'))menu(false)});addEventListener('keydown',e=>{if(aktif()&&e.key==='Escape'&&!$('menu').inert){menu(false);$('av').focus()}});
 $('kp').onclick=()=>pergi('semua');$('kt').onclick=()=>pergi('target');$('kd').onclick=()=>pergi('dash');$('kw').onclick=()=>pergi('waktu');
-$('stt').onclick=()=>refreshNow();$('ulang').onclick=()=>ke('sambut');$('keluar').onclick=()=>{menu(false);logout()};
+$('stt').onclick=()=>refreshNow();$('ulang').onclick=()=>ke('sambut');
 document.addEventListener('click',e=>{if(aktif()&&S.pg==='sambut'&&masuk&&!nutup&&!e.target.closest('button,dialog,#login'))ke('ingat')});
 
 /* ---------- waktu dan pergantian hari ---------- */
