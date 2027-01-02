@@ -80,6 +80,9 @@ Beta menyimpan datanya sendiri di browser dan dimulai dengan data contoh. Unggah
 
 ## 6. Riwayat Versi
 
+### v95
+Tiap market punya gunung sendiri di Target dan KPI: 8 jenis (salju, berapi, terasering, gurun, kembar dan danau, sakura, pulau, malam). Market yang belum diatur mendapat jenis yang belum dipakai, lalu disimpan di `markets[].gunung` saat Koordinator membuka aplikasi. Bisa diganti lewat pilihan bergambar di Dashboard, Market. Target tanpa market selalu gunung salju. Nilai lama `Semua market` dianggap belum diatur; bentuk lama Etsy dan VGen tetap dipakai kedua market itu. Tombol "Tambah target" di HP sudah muat. Code.gs tidak berubah. Cek: `node tests/gunung.test.js`.
+
 ### v92
 Hari libur: libur nasional dan cuti bersama tampil otomatis di Timeline dan kalender pilih tanggal (`libur.js`; 2027 dari SKB 3 Menteri, tahun berikutnya diambil dari internet). Koordinator bisa menambah libur tim atau menandai tim tetap masuk. Task rutin berhenti saat libur, kecuali yang terikat tanggal. Code.gs tidak berubah.
 
