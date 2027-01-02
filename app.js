@@ -1470,12 +1470,40 @@ function roleSuit(role) {
    Daily Routine Auto-Generator
    ========================================================================== */
 
+/* ---------- Jadwal task rutin ----------
+   Disimpan sebagai kalimat di template (jadwal): "Tiap hari", "Hari kerja", "Tiap Senin, Rabu", "Tiap 2 hari mulai 2027-01-02", "Tanggal 1, 15".
+   Template lama tanpa jadwal tetap muncul tiap hari. */
+const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+function bacaJadwal(h) {
+  const s = String(h || '');
+  let a;
+  if (s === 'Hari kerja') return { m: 'hari', d: [1, 2, 3, 4, 5] };
+  if ((a = s.match(/^Tiap (\d+) hari mulai (\d{4}-\d\d-\d\d)$/))) return { m: 'jarak', n: Math.max(1, +a[1]), a: a[2] };
+  if ((a = s.match(/^Tanggal ([\d, ]+)$/))) return { m: 'tgl', t: a[1].split(',').map(Number).filter((n) => n > 0 && n < 32) };
+  const d = s.replace(/^Tiap /, '').split(',').map((x) => NAMA_HARI.indexOf(x.trim())).filter((i) => i >= 0);
+  return { m: 'hari', d: d.length ? d : [0, 1, 2, 3, 4, 5, 6] };
+}
+function tulisJadwal(j) {
+  if (j.m === 'jarak') return `Tiap ${j.n} hari mulai ${j.a}`;
+  if (j.m === 'tgl') return `Tanggal ${[...j.t].sort((a, b) => a - b).join(', ')}`;
+  if (j.d.length === 7) return 'Tiap hari';
+  return [...j.d].sort().join() === '1,2,3,4,5' ? 'Hari kerja' : `Tiap ${[1, 2, 3, 4, 5, 6, 0].filter((i) => j.d.includes(i)).map((i) => NAMA_HARI[i]).join(', ')}`;
+}
+/** Tanggal 29–31 jatuh di hari terakhir untuk bulan yang lebih pendek */
+function jadwalCocok(h, dateISO) {
+  const j = bacaJadwal(h), d = new Date(dateISO + 'T12:00:00');
+  if (j.m === 'hari') return j.d.includes(d.getDay());
+  if (j.m === 'jarak') { const n = daysBetweenISO(j.a, dateISO); return n >= 0 && n % j.n === 0; }
+  const akhir = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return j.t.includes(d.getDate()) || (d.getDate() === akhir && j.t.some((t) => t > akhir));
+}
+
 function generateRoutinesForDate(dateISO, silent = true) {
   if (!appState || !appState.routineTemplates) return 0;
   let added = 0;
 
   appState.routineTemplates.forEach((tpl) => {
-    if (!tpl.active) return;
+    if (!tpl.active || !jadwalCocok(tpl.jadwal, dateISO)) return;
     if (!canViewItem(tpl)) return;
 
     const alreadyExists = appState.dailyTasks.some(

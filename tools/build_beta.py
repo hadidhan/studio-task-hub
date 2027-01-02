@@ -62,13 +62,20 @@ for name in re.findall(r'<script src="([\w.-]+)\?', html):
   window.fetch = (u, o) => (/^https:\/\/script\.google\.com\//.test(String((u && u.url) || u)) && String((u && u.url) || u).split('?')[0] !== getSheetsUrl()
     ? Promise.reject(new Error('Penyimpanan file dimatikan di versi beta, supaya Drive tim tidak tersentuh.')) : fetchAsli(u, o));
   // Belum ada database beta: isi data contoh sekali, lalu masuk lewat halaman login
-  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-3';
+  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-4';
   const hari = (n) => { const d = new Date(Date.now() - 6 * 36e5); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
   const lalu = (n) => Date.now() - n * 864e5;
+  // Perjalanan tahap tiap project contoh: [tahap, dimulai berapa hari lalu], lalu hambatannya
+  const ALUR = {
+    c1: [['queue', 22], ['sketsa', 12], ['lineart', 4]], c2: [['queue', 16], ['sketsa', 7]], c3: [['queue', 20], ['sketsa', 12], ['lineart', 6], ['finishing', 1]], c4: [['queue', 11]],
+    c5: [['queue', 14], ['sketsa', 9], ['lineart', 3]], c6: [['queue', 38], ['sketsa', 26], ['lineart', 16], ['finishing', 8], ['done', 4]], c7: [['queue', 9], ['sketsa', 5], ['lineart', 2]],
+  };
+  const HAMBAT = { c2: ['Banyak revisi', 'Pose diganti dua kali', 'sketsa', 4], c4: ['Menunggu client', 'Referensi pose belum dikirim', 'queue', 6], c5: ['Pengerja penuh', 'Dikerjakan setelah emote Yori', 'sketsa', 8, 4] };
+  const jalan = (id) => ({ alur: (ALUR[id] || []).map(([t, n]) => ({ t, at: lalu(n) })), ...(HAMBAT[id] ? { hambatan: [HAMBAT[id]].map(([alasan, catatan, tahap, m, b]) => ({ alasan, catatan, tahap, mulai: lalu(m), ...(b ? { beres: lalu(b) } : {}) })) } : {}) });
   function contoh() {
     const kartu = (id, title, marketId, service, subtype, worker, due, diam, status, stage, progress, text) => ({
       id: 'cth_' + id, title, marketId, service, subtype, scopes: ['Half body'], desc: 'Contoh catatan client.', due: due === null ? '' : hari(due), pic: 'admin', workers: [worker],
-      status, stage, progress, createdAt: lalu(diam + 6), lastAct: lalu(diam), lastActBy: worker, log: [{ at: lalu(diam), by: worker, text }],
+      status, stage, progress, createdAt: lalu(diam + 6), lastAct: lalu(diam), lastActBy: worker, log: [{ at: lalu(diam), by: worker, text }], ...jalan(id),
     });
     const task = (id, title, assignee, date, more) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, date, kpiId: '', done: false, isRoutine: false, ...more });
     const langkah = (id, title, assignee, kpiId, done) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, kpiId, scheduledDate: '', done, ...(done ? { doneAt: hari(-1) } : {}) });
@@ -113,7 +120,7 @@ for name in re.findall(r'<script src="([\w.-]+)\?', html):
     };
   }
   const tambah = (state) => {
-    Object.entries(contoh()).forEach(([k, l]) => { const a = (state[k] = state[k] || []); l.forEach((x) => { if (!a.some((y) => y.id === x.id)) a.push(x); }); });
+    Object.entries(contoh()).forEach(([k, l]) => { const a = (state[k] = state[k] || []); l.forEach((x) => { const y = a.find((y) => y.id === x.id); if (!y) a.push(x); else if (x.alur && !y.alur) Object.assign(y, { alur: x.alur, ...(x.hambatan ? { hambatan: x.hambatan } : {}) }); }); });
     state.kpis.forEach((k) => { if (/^cth_k[23]$/.test(k.id) && !k.targetId) k.targetId = 'cth_t2'; });
     return state;
   };

@@ -95,4 +95,9 @@ assert.strictEqual(copies('a'), 0);
 assert.strictEqual(get('dailyTasks', 'd').kpiId, '');
 assert.strictEqual(apply({ kpi: [{ kode: 'k1', hapus: true }] })[0].act, 'lewati');
 
+// jadwal task rutin: tanpa jadwal (data lama) = tiap hari; tanggal 31 = hari terakhir bulan pendek
+const cocok = (h, d) => run(`jadwalCocok(${JSON.stringify(h)}, ${JSON.stringify(d)})`);
+assert.deepStrictEqual([[undefined, '2027-01-03'], ['Hari kerja', '2027-01-04'], ['Tiap Senin, Rabu', '2027-01-06'], ['Tiap 2 hari mulai 2027-01-02', '2027-01-04'], ['Tanggal 1, 31', '2027-02-28'], ['Tanggal 1, 31', '2027-03-31']].map((a) => cocok(...a)), Array(6).fill(true));
+assert.deepStrictEqual([['Hari kerja', '2027-01-03'], ['Tiap Senin, Rabu', '2027-01-05'], ['Tiap 2 hari mulai 2027-01-02', '2027-01-05'], ['Tiap 2 hari mulai 2027-01-02', '2026-12-31'], ['Tanggal 1, 31', '2027-03-30']].map((a) => cocok(...a)), Array(5).fill(false));
+['Tiap hari', 'Hari kerja', 'Tiap Senin, Minggu', 'Tiap 3 hari mulai 2027-01-02', 'Tanggal 1, 15'].forEach((h) => assert.strictEqual(run(`tulisJadwal(bacaJadwal(${JSON.stringify(h)}))`), h));
 console.log('Input Massal: semua cek lolos');

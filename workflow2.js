@@ -40,6 +40,9 @@
       rules: c.rules != null ? c.rules : DEF.rules,
     };
   }
+  /* Batas hari: urgent (due, diam) dan macet. Disimpan bersama pengaturan workflow, jadi berlaku untuk semua anggota */
+  const batas = () => ({ due: 4, diam: 3, macet: 5, ...((cfgItem() || {}).batas || {}) });
+  function setBatas(k, v) { const i = ensureCfgItem(); i.batas = { ...batas(), [k]: v }; save(); }
   const svcOf = (id) => cfg().services.find((s) => s.id === id);
 
   /* ---------- status kartu ---------- */
@@ -77,7 +80,7 @@
   }
   function stale(c) {
     const s = stat(c);
-    return (s === 'queue' || s === 'wip') && !c.paused && Date.now() - lastAct(c) > 3 * DAY;
+    return (s === 'queue' || s === 'wip') && !c.paused && Date.now() - lastAct(c) >= batas().diam * DAY;
   }
   const subsOf = (c) => String(c.subtype || '').split(' + ').filter(Boolean);
   function detailsOf(c) {
@@ -227,7 +230,58 @@
     c.lastAct = Date.now();
     c.lastActBy = currentUser.id;
     if (text) { c.log = c.log || []; c.log.push({ at: Date.now(), by: currentUser.id, text }); if (c.log.length > 80) c.log.shift(); }
+    catatAlur(c);
     save();
+  }
+
+  /* ---------- perjalanan tahap dan hambatan ----------
+     alur: [{ t: tahap, at }] tahap yang pernah dilewati. t = 'queue', id tahap, atau 'done'
+     hambatan: [{ alasan, catatan, tahap, mulai, beres }]
+     Keduanya selalu diganti dengan daftar baru, supaya urungkan cukup menyimpan yang lama */
+  const hariSama = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const tahapKini = (c) => { const s = stat(c); return s === 'wip' ? stageOf(c) : s; };
+  /** Kartu lama dan perubahan dari versi lama dibaca dari catatan aktivitasnya */
+  function alurOf(c) {
+    const a = (c.alur || []).slice(), T = cfg().stages, mulai = (T[0] || {}).id || '', sejak = a.length ? a[a.length - 1].at : 0;
+    const add = (t, at) => {
+      const l = a[a.length - 1];
+      if (!t || t === 'new' || (l && l.t === t)) return;
+      if (l && hariSama(l.at, at)) { a.pop(); const p = a[a.length - 1]; if (p && p.t === t) return; at = l.at; } // pindah lagi di hari yang sama: menggantikan
+      a.push({ t, at });
+    };
+    (c.log || []).forEach((l) => {
+      const x = String(l.text || ''), m = /^Tahap → (.+)$/.exec(x), akhir = (a[a.length - 1] || {}).t;
+      if (!(l.at > sejak)) return;
+      if (/^(Dipindah ke antrian|Brief lengkap|Kartu dibuat.*antrian)/.test(x)) add('queue', l.at);
+      else if (x === 'Mark as Completed') add('done', l.at);
+      else if (x === 'Mark as On Progress' || (/^Progres digeser/.test(x) && (!akhir || akhir === 'queue'))) add(mulai, l.at);
+      else if (m) add((T.find((s) => s.title === m[1]) || {}).id, l.at);
+    });
+    const kini = tahapKini(c);
+    add(kini, (kini === 'done' && c.doneAt) || (a.length ? c.lastAct : c.createdAt) || Date.now());
+    return a;
+  }
+  const hambatOf = (c) => (c.hambatan || []).find((h) => !h.beres);
+  /** Hambatan yang baru dicatat hari ini dianggap salah pencet, jadi tidak masuk riwayat */
+  function bereskan(c) { const now = Date.now(); if (hambatOf(c)) c.hambatan = c.hambatan.filter((h) => h.beres || !hariSama(h.mulai, now)).map((h) => (h.beres ? h : { ...h, beres: now })); }
+  function catatAlur(c) {
+    if (stat(c) === 'new') return;
+    const dulu = (c.alur || []).slice(-1)[0], a = alurOf(c), kini = a[a.length - 1];
+    c.alur = a;
+    if (dulu && kini && dulu.t !== kini.t) bereskan(c);
+  }
+  /** Hari kalender sejak waktu itu */
+  const umur = (at, sampai) => Math.max(0, Math.round((new Date(sampai || Date.now()).setHours(12, 0, 0, 0) - new Date(at).setHours(12, 0, 0, 0)) / DAY));
+  /** Terakhir bergerak: saat tahapnya dimulai, atau saat hambatan terakhirnya beres */
+  const gerak = (c) => Math.max((alurOf(c).slice(-1)[0] || {}).at || c.createdAt || Date.now(), ...(c.hambatan || []).map((h) => h.beres || 0));
+  const macet = (c) => !c.paused && ((stat(c) === 'wip' && (!!hambatOf(c) || umur(gerak(c)) >= batas().macet)) || (stat(c) === 'queue' && !!hambatOf(c)));
+  function setHambatan(c, alasan, catatan) {
+    const h = hambatOf(c);
+    if (!alasan) { if (!h) return; bereskan(c); touch(c, 'Hambatan sudah beres'); return; }
+    const teks = String(catatan == null ? (h ? h.catatan : '') : catatan).trim();
+    if (h) c.hambatan = c.hambatan.map((x) => (x === h ? { ...h, alasan, catatan: teks } : x));
+    else c.hambatan = (c.hambatan || []).concat({ alasan, catatan: teks, tahap: tahapKini(c), mulai: macet(c) ? gerak(c) : Date.now() });
+    touch(c, `Terhambat: ${alasan}${teks ? '. ' + teks : ''}`);
   }
 
   /* ---------- gambar / thumbnail ---------- */
@@ -1059,22 +1113,24 @@
       <div class="form-group"><label class="form-label">Opsi tambahan / toggle (pisahkan dengan koma)</label><textarea name="toggles" class="textarea" rows="2">${esc(c.toggles.join(', '))}</textarea></div>
       <div class="form-group"><label class="form-label">Tahap pengerjaan (satu baris satu tahap, berurutan)</label><textarea name="stages" class="textarea" rows="4">${esc(c.stages.map((s) => s.title).join('\n'))}</textarea></div>
       <div class="form-group"><label class="form-label">Aturan pengerjaan (muncul di PDF brief)</label><textarea name="rules" class="textarea" rows="4">${esc(c.rules)}</textarea></div>`;
-    openEntityModal('⚙ Pengaturan Workflow', html, (fd) => {
-      const list = (s) => String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
-      const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
-      const old = cfg();
-      const services = String(fd.get('services') || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-        const [name, subs] = l.split(/:(.*)/s);
-        const label = name.trim();
-        const prev = old.services.find((s) => s.label.toLowerCase() === label.toLowerCase());
-        return { id: prev ? prev.id : slug(label), label, icon: prev ? prev.icon : '✨', subs: list(subs) };
-      });
-      const stages = String(fd.get('stages') || '').split('\n').map((l) => l.trim()).filter(Boolean).map((t) => { const prev = old.stages.find((s) => s.title.toLowerCase() === t.toLowerCase()); return { id: prev ? prev.id : slug(t) + '-' + Math.random().toString(36).slice(2, 5), title: t }; });
-      let item = cfgItem();
-      if (!item) { item = { id: 'wfcfg', cardId: '__cfg', type: 'config' }; appState.wfBriefItems.push(item); }
-      Object.assign(item, { services, scopes: list(fd.get('scopes')), toggles: list(fd.get('toggles')), stages, rules: String(fd.get('rules') || '').trim() });
-      save(); renderWf2(); showToast('Pengaturan workflow disimpan');
+    openEntityModal('⚙ Pengaturan Workflow', html, (fd) => { simpanCfg(Object.fromEntries(fd)); renderWf2(); showToast('Pengaturan workflow disimpan'); });
+  }
+  /** isi = teks dari formulir: satu baris satu pilihan */
+  function simpanCfg(isi) {
+    const list = (s) => String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+    const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+    const old = cfg();
+    const services = String(isi.services || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+      const [name, subs] = l.split(/:(.*)/s);
+      const label = name.trim();
+      const prev = old.services.find((s) => s.label.toLowerCase() === label.toLowerCase());
+      return { id: prev ? prev.id : slug(label), label, icon: prev ? prev.icon : '✨', subs: list(subs) };
     });
+    const stages = String(isi.stages || '').split('\n').map((l) => l.trim()).filter(Boolean).map((t) => { const prev = old.stages.find((s) => s.title.toLowerCase() === t.toLowerCase()); return { id: prev ? prev.id : slug(t) + '-' + Math.random().toString(36).slice(2, 5), title: t }; });
+    let item = cfgItem();
+    if (!item) { item = { id: 'wfcfg', cardId: '__cfg', type: 'config' }; appState.wfBriefItems.push(item); }
+    Object.assign(item, { services, scopes: list(isi.scopes), toggles: list(isi.toggles), stages, rules: String(isi.rules || '').trim() });
+    save();
   }
 
   /* ---------- pasang ---------- */
@@ -1084,7 +1140,7 @@
   };
   // dipakai tampilan cozy (cozy.js)
   window.wfInfo = { stat, stageTitle, lastAct, missing, svcOf, thumb: (c, sz) => imgSrc(thumbFile(c), sz), cfg, stageOf, subsOf, detailsOf, ordersOf, orderRank, clientNames,
-    imgSrc, isImg, imgFiles, thumbFile, driveId, dlUrl, touch, cardAct, briefChanged, newCard, addCard, removeCard, linkFilesTo, createRepeat, openExport, openCfg };
+    imgSrc, isImg, imgFiles, thumbFile, driveId, dlUrl, touch, cardAct, briefChanged, newCard, addCard, removeCard, linkFilesTo, createRepeat, openExport, openCfg, simpanCfg, batas, setBatas, alurOf, hambatOf, setHambatan, umur, gerak, macet };
   window.renderWorkflow = renderWf2;
   window.openCardModal = function (existing, tab) { openCard(existing || null, tab); };
   window.openStageModal = function () { showToast('Tahap diatur di ⚙ Pengaturan'); };
