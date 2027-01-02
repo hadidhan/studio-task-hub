@@ -1,9 +1,9 @@
 /* Studio Task Hub — Service Worker
    Strategi "network first": selalu ambil versi terbaru kalau online,
    pakai salinan tersimpan kalau sedang offline. */
-const CACHE = 'studio-task-hub-v84';
+const CACHE = 'studio-task-hub-v85';
 const CORE = [
-  './', './index.html', './styles.css?v=83', './config.js?v=83', './i18n.js?v=83', './app.js?v=83', './brief.js?v=83', './workflow2.js?v=83', './chat.js?v=83', './stats.js?v=83', './bulk.js?v=83', './cozy.css?v=83', './remix-engine.js?v=83', './luxia-data.js?v=83', './luxia-web.js?v=83', './cozy.js?v=83', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=84', './config.js?v=84', './i18n.js?v=84', './app.js?v=84', './brief.js?v=84', './workflow2.js?v=84', './stats.js?v=84', './bulk.js?v=84', './cozy.css?v=84', './remix-engine.js?v=84', './luxia-data.js?v=84', './luxia-web.js?v=84', './cozy.js?v=84', './manifest.webmanifest',
   './icons/icon-192.png?v=22', './icons/icon-512.png?v=22',
 ];
 
@@ -43,7 +43,7 @@ self.addEventListener('notificationclick', (e) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => c.url.includes(self.registration.scope));
       if (open) { open.postMessage({ type: 'notif-open', data }); return open.focus(); }
-      return self.clients.openWindow('./index.html' + (data.card ? '#card=' + encodeURIComponent(data.card) : data.chat ? '#chat' : ''));
+      return self.clients.openWindow('./index.html' + (data.card ? '#card=' + encodeURIComponent(data.card) : ''));
     })
   );
 });

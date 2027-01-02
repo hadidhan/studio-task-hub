@@ -658,7 +658,7 @@ function isUserBusy() {
 
 function safeRenderAfterSync() {
   if (!currentUser) return;
-  try { checkMentions(); if (window.chatCheck) window.chatCheck(); } catch (e) {}
+  try { checkMentions(); } catch (e) {}
   if (isUserBusy()) {
     needsRender = true;
     return;
@@ -4241,7 +4241,7 @@ function mentionsForMe() {
   }));
   return out.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
-const CHAT_CARD = '__chat';
+const CHAT_CARD = '__chat'; // chat tim sudah dihapus; pesan lama tetap ada di data, jadi harus tetap dilewati
 const NOTIF_VERB = { cmt: 'menyebutmu di komentar', rev: 'menyebutmu di revisi', revdone: 'menandai revisimu selesai' };
 
 function osNotify(title, body, tag, data) {
@@ -5193,6 +5193,27 @@ function renderPickList(boxId, items, selected, storeKey) {
   );
 }
 
+/* Catatan task disimpan per hari, supaya task yang berlanjut ke besok tidak mengulang catatan kemarin di laporan */
+function setTaskNote(task, text) {
+  const notes = { ...task.notes };
+  if (text.trim()) notes[task.date] = text.trim();
+  else delete notes[task.date];
+  task.notes = notes;
+}
+/* Tiap baris menjadi poin "* " yang dikenali Discord dan WhatsApp. Bintang yang sudah ada dibiarkan; *tebal* bukan poin */
+function notePoints(text) {
+  return text.split('\n').filter((l) => l.trim()).map((l) => {
+    const [, indent, body] = l.match(/^(\s*)(.*?)\s*$/);
+    const m = body.match(/^(?:\*\s+|[-•]\s*|\*(?=[^*]+$))(.+)$/);
+    return `${indent}* ${m ? m[1] : body}`;
+  }).join('\n');
+}
+function reportNotes(tasks, general) {
+  const taskNotes = tasks.map((t) => t.notes?.[t.date]).filter(Boolean);
+  if (!taskNotes.length) return general?.trim() || '-';
+  return [general || '', ...taskNotes].map(notePoints).filter(Boolean).join('\n');
+}
+
 function buildTaskReport() {
   const tasks = byOrder(liveDaily().filter((t) => t.date === selectedDate && t.assignee === currentUser.id));
   const notes = getNotesForDate(selectedDate);
@@ -5201,7 +5222,7 @@ function buildTaskReport() {
     todo_numbered: tasks.length
       ? tasks.map((t, idx) => `${idx + 1}. ${t.title} ${reportTaskMark(t)}`.trimEnd()).join('\n')
       : '1. (Belum ada task hari ini)',
-    catatan: notes.catatan?.trim() || '-',
+    catatan: reportNotes(tasks, notes.catatan),
     challenge: notes.challenge?.trim() || '-',
     // template lama yang masih memuat market tetap berjalan
     market_blocks: '',
@@ -5705,10 +5726,9 @@ async function init() {
     if (document.visibilityState === 'visible') scheduleSync(j);
     else if (++bgTick % 2 === 0) scheduleSync(j);
   }, 60000);
-  // klik notifikasi perangkat → buka kartu / chat
+  // klik notifikasi perangkat → buka kartu
   const openFromNotif = (d) => {
     if (!d || !currentUser) return;
-    if (d.chat && window.chatOpen) return window.chatOpen();
     const card = (appState.wfCards || []).find((c) => c.id === d.card);
     if (card) { switchTab('workflow'); openCardModal(card, d.tab || ''); }
   };
@@ -5716,7 +5736,6 @@ async function init() {
   setTimeout(() => {
     const h = location.hash;
     if (/^#card=/.test(h)) openFromNotif({ card: decodeURIComponent(h.slice(6)) });
-    else if (h === '#chat') openFromNotif({ chat: 1 });
     if (h) history.replaceState(null, '', location.pathname + location.search);
   }, 1500);
   document.addEventListener('click', () => {

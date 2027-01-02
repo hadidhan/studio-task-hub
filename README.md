@@ -124,8 +124,7 @@ Beta menyimpan datanya sendiri di browser dan dimulai dengan data contoh. Unggah
 - Tab File: tampilan **daftar / grid** (thumbnail besar).
 - Revisi: Enter = baris baru (tampil apa adanya), **@nama** atau tombol @PIC/pengerja → notifikasi lonceng & perangkat. Revisi bisa **dikonfirmasi selesai** oleh PIC, pengerja, pembuat revisi, atau admin; pembuat revisi dapat notifikasi.
 - Workflow: kartu bergaris & bernuansa **warna market**, kolom market dengan pita warna di atas. Kontras tema gelap/terang dinaikkan.
-- **💬 Chat tim** di pojok kanan bawah (cadangan saat WA/Discord bermasalah). Notifikasinya hanya di chat (lencana + notifikasi perangkat), tidak di lonceng. Tidak perlu ubah Apps Script.
-- Notifikasi perangkat: data tetap ditarik saat jendela tidak aktif (tiap ±2 menit) sehingga notifikasi muncul di Windows/HP selama aplikasi terbuka. Tombol **Tes notifikasi perangkat** di Pengaturan. Klik notifikasi membuka kartu/chat.
+- Notifikasi perangkat: data tetap ditarik saat jendela tidak aktif (tiap ±2 menit) sehingga notifikasi muncul di Windows/HP selama aplikasi terbuka. Tombol **Tes notifikasi perangkat** di Pengaturan. Klik notifikasi membuka kartu.
 - Animasi: popup, pindah tab, kartu (hover/klik), tombol.
 
 ### v65
