@@ -21,7 +21,7 @@
   window.fetch = (u, o) => (/^https:\/\/script\.google\.com\//.test(String((u && u.url) || u)) && String((u && u.url) || u).split('?')[0] !== getSheetsUrl()
     ? Promise.reject(new Error('Penyimpanan file dimatikan di versi beta, supaya Drive tim tidak tersentuh.')) : fetchAsli(u, o));
   // Belum ada database beta: isi data contoh sekali, lalu masuk lewat halaman login
-  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-4';
+  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-5';
   const hari = (n) => { const d = new Date(Date.now() - 6 * 36e5); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
   const lalu = (n) => Date.now() - n * 864e5;
   // Perjalanan tahap tiap project contoh: [tahap, dimulai berapa hari lalu], lalu hambatannya
@@ -38,8 +38,11 @@
     });
     const task = (id, title, assignee, date, more) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, date, kpiId: '', done: false, isRoutine: false, ...more });
     const langkah = (id, title, assignee, kpiId, done) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, kpiId, scheduledDate: '', done, ...(done ? { doneAt: hari(-1) } : {}) });
+    const PASAR = ['A', 'B', 'C', 'D'].map((n) => ({ id: 'cth_ps' + n, name: 'Market ' + n, url: '', color: '#7a55f0', type: 'komisi', icon: '🛒', ownerId: 'admin' }));
     return {
-      targets: [{ id: 'cth_t1', title: 'Pemasukan Etsy $800', category: 'finansial', marketId: 'etsy', kind: 'income', amount: 800, month: hari(0).slice(0, 7), desc: '' },
+      markets: PASAR,
+      targets: [...PASAR.map((m) => ({ id: m.id + 't', title: 'Target ' + m.name, category: 'marketing', marketId: m.id, kind: 'task', amount: 0, month: hari(0).slice(0, 7), desc: '' })),
+        { id: 'cth_t1', title: 'Pemasukan Etsy $800', category: 'finansial', marketId: 'etsy', kind: 'income', amount: 800, month: hari(0).slice(0, 7), desc: '' },
         { id: 'cth_t2', title: 'Semua project selesai tepat waktu', category: 'produksi', marketId: '', kind: 'task', amount: 0, month: hari(0).slice(0, 7), desc: '' },
         { id: 'cth_t3', title: '5 order baru di VGen', category: 'marketing', marketId: 'vgen', kind: 'task', amount: 0, month: hari(0).slice(0, 7), desc: 'Selesaikan semua task-nya untuk mencoba perayaan puncak.' }],
       kpis: [
