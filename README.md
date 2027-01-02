@@ -80,6 +80,9 @@ Beta menyimpan datanya sendiri di browser dan dimulai dengan data contoh. Unggah
 
 ## 6. Riwayat Versi
 
+### v92
+Hari libur: libur nasional dan cuti bersama tampil otomatis di Timeline dan kalender pilih tanggal (`libur.js`; 2027 dari SKB 3 Menteri, tahun berikutnya diambil dari internet). Koordinator bisa menambah libur tim atau menandai tim tetap masuk. Task rutin berhenti saat libur, kecuali yang terikat tanggal. Code.gs tidak berubah.
+
 ### v82
 - **📥 Input Massal** (menu khusus Koordinator): tempel satu script JSON untuk menambah, mengubah, atau menghapus banyak market, target, KPI, task/timeline, dan task rutin sekaligus. **Periksa** menampilkan semua perubahan dulu; kalau ada satu kesalahan, tidak ada yang diterapkan. Input terakhir bisa dibatalkan selama aplikasi belum dimuat ulang.
 - **Salin panduan format**: aturan, contoh, dan daftar kode anggota/market untuk diberikan ke Claude yang membuat script. **Salin data sekarang**: isi Task Hub dalam format yang sama, untuk diedit lalu dimasukkan lagi.
