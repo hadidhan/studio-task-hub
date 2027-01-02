@@ -1,6 +1,6 @@
 /* Studio Task Hub: tampilan cozy (Luxia).
    Tampilan saja: data, hak akses, dan sinkron tetap dari app.js (appState, currentUser, syncToCloudIfConfigured).
-   Sudah ada: login, sambutan, urgent, rencana, task hari ini, laporan task, project, lonceng. Halaman lain masih dibuka dengan tampilan lama. */
+   Sudah ada: login, sambutan, urgent, rencana, task hari ini, laporan task, project, lonceng, target dan KPI, dashboard. Halaman lain masih dibuka dengan tampilan lama. */
 {
 const C=document.getElementById('cozy'),$=i=>C.querySelector('#'+i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,EZ='cubic-bezier(.22,1,.36,1)';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pick=a=>a[Math.floor(Math.random()*a.length)],R=document.documentElement.style;
@@ -128,7 +128,7 @@ const ket=t=>{const k=kpiById(t.kpiId),c=t.wfCardId&&(appState.wfCards||[]).find
 function pilihanKPI(t){const l=(appState.kpis||[]).filter(k=>kpiVisible(k)||k.id===t.kpiId),g=new Map();for(const k of l){const n=targetById(k.targetId)?.title||'KPI lain';g.set(n,[...g.get(n)||[],k])}
   return '<option value="">Tidak tersambung</option>'+[...g].map(([n,a])=>`<optgroup label="${esc(n)}">${a.map(k=>`<option value="${esc(k.id)}"${k.id===t.kpiId?' selected':''}>${esc(k.title)}</option>`).join('')}</optgroup>`).join('')}
 /* Langkah KPI yang dijadwalkan (kpiTaskId) tetap milik KPI-nya, jadi sambungannya tidak diganti dari sini */
-function dalam(t){const o=milik(t),l=LIHAT().filter(x=>x!==TANPA);return `<label>Judul<input class="in" data-f="title" maxlength="200" value="${esc(t.title)}"></label><label>Progres${geser(`data-f="prog" value="${prog(t)}"`)}</label><div class="dua">${l.length>1?`<label>Dikerjakan oleh<select class="in" data-f="o">${o===TANPA?'<option value="" selected>Belum ditugaskan</option>':''}${l.map(x=>`<option value="${esc(x)}"${x===o?' selected':''}>${esc(nama(x))}</option>`).join('')}</select></label>`:''}${t.kpiTaskId?'':`<label>Tersambung ke KPI<select class="in" data-f="kt">${pilihanKPI(t)}</select></label>`}</div><label>Deskripsi<textarea class="in" rows="2" data-f="desc" placeholder="Penjelasan task ini">${esc(t.desc||'')}</textarea></label><label>Catatan untuk laporan<textarea class="in" rows="3" maxlength="1000" data-f="note" placeholder="Apa saja yang sudah dikerjakan? Satu baris satu hal">${esc(t.notes?.[t.date]||'')}</textarea></label><div class="d3"><button class="del">${t.kpiTaskId?'Keluarkan dari hari ini':'Hapus task'}</button></div>`}
+function dalam(t){const o=milik(t),l=LIHAT().filter(x=>x!==TANPA);return `<label>Judul<input class="in" data-f="title" maxlength="200" value="${esc(t.title)}"></label><label>Progres${geser(`data-f="prog" value="${prog(t)}"`)}</label><div class="dua">${l.length>1?`<label>Dikerjakan oleh<select class="in" data-f="o">${o===TANPA?'<option value="" selected>Belum ditugaskan</option>':''}${l.map(x=>`<option value="${esc(x)}"${x===o?' selected':''}>${esc(nama(x))}</option>`).join('')}</select></label>`:''}${t.kpiTaskId?'':`<label>Tersambung ke KPI<select class="in" data-f="kt">${pilihanKPI(t)}</select></label>`}</div><label>Deskripsi<textarea class="in" rows="2" data-f="desc" placeholder="Penjelasan task ini">${esc(t.desc||'')}</textarea></label><label>Catatan untuk laporan<textarea class="in" rows="3" maxlength="1000" data-f="note" placeholder="Apa saja yang sudah dikerjakan? Satu baris satu hal">${esc(t.notes?.[t.date]||'')}</textarea></label><div class="d3">${kpiVisible(kpiById(t.kpiId))?'<button class="tx" data-a="bukak">Buka KPI-nya</button>':''}<button class="del">${t.kpiTaskId?'Keluarkan dari hari ini':'Hapus task'}</button></div>`}
 const baris=t=>`<div class="t${buka===t.id?' open':''}" data-id="${esc(t.id)}"><div class="ln"><button class="q" role="checkbox" aria-checked="${!!t.done}">${ck}<span>${esc(t.title)}<small>${esc(ket(t))}</small></span></button><button class="ed" aria-label="Edit ${esc(t.title)}" aria-expanded="${buka===t.id}"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1.500 2h13L8 11Z"/></svg></button></div><div class="dt"><div>${dalam(t)}</div></div></div>`;
 const geser=a=>`<span class="gs"><input type="range" min="0" max="100" step="1" aria-label="Progres" ${a}><i class="tr"><i class="is"></i></i><i class="mv" aria-hidden="true"><i class="jp"></i><output><span><svg viewBox="0 0 46 58"><path d="M23 58C20 47 1 40 1 22.500a22 22 0 1 1 44 0C45 40 26 47 23 58Z"/></svg><b></b></span></output></i></span>`;
 /* Jempol mengejar jari dengan pegas; pin tertinggal di belakang arah geser, lalu berayun kembali tegak */
@@ -169,8 +169,7 @@ let td,ts,tb;function omong(i,t,d=0){const e=$(i);clearTimeout(td);clearTimeout(
 const ajak=()=>ucap(S.T.length?sisa()?'task':'beres':'kosong');
 
 /* ---------- pindah halaman ---------- */
-const PG=['sambut','ingat','rencana','task','semua','proyek','usai'],AWAL=['sambut','ingat','rencana'];
-const henti=null;   // perayaan puncak KPI menyusul bersama halaman KPI
+const PG=['sambut','ingat','rencana','task','semua','proyek','target','tgt','kpx','dash','usai'],AWAL=['sambut','ingat','rencana'];
 const sapa=()=>{const d=kata($('sambut').querySelector('h1'),`Selamat ${WAKTU[w]}, ${NAMA}!`,250);kata($('sambut').querySelector('p'),ucap(WAKTU[w]),d+200)};
 const MASUK={
   sambut(){sapa();L?.dasar('senang','kucing',true)},
@@ -179,6 +178,9 @@ const MASUK={
   task(){$('stu').textContent=STUDIO;$('tgl').textContent=new Date(getTodayISO()+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});urgent();$('list').innerHTML='';isiTim();daftar();L?.dasar('biasa','duduk');omong('kata',sebutN()||ajak(),500);L?.aksi('senang','peace',3000,{you:1})},
   semua(){semua();L?.dasar('biasa','duduk');omong('kata3',ucap('semua'),400);L?.aksi('senang','duduk',1800);L?.lihat($('ls'),1800)},
   proyek(){proyek();L?.dasar('biasa','duduk');omong('kata2',ucap('proyek'),400);L?.aksi('senang','duduk',1800);L?.lihat($('rk'),1800)},
+  target(){for(const g of targetL())ingatQ(g);isiT();naikT();L?.dasar('biasa','duduk');omong('kata4',sapaK(),950);L?.aksi('senang','duduk',2400,{you:1})},
+  tgt(){ingatQ(TG());S.kx=sidikK();isiJalan();L?.dasar('biasa','duduk');omong('kata5',sapaK(TG().k,'kpijalan'),950);L?.aksi('senang','duduk',2200);L?.lihat($('pt'),1800);const k=S.lalu==='kpx';requestAnimationFrame(()=>{if(S.pg!=='tgt')return;if(!k){jejak(true);keGiliran(true)}setTimeout(()=>S.pg==='tgt'&&majuJ(),k||calm?0:2100)})},
+  kpx(){$('kx').innerHTML='';isiX();$('kx').scrollTop=0;L?.dasar('biasa','duduk');omong('kata6',ucap('kpitask'),800);L?.aksi('senang','duduk',2200);L?.lihat($('kx'),1800)},
   usai(){const d=kata($('usai').querySelector('h1'),ucap(sisa()?'belumj':'yayj'),450);kata($('usai').querySelector('p'),ucap(sisa()?'belum':'yay'),d+200);L?.dasar('senang','kucing');L?.aksi('senang','kucing',3000,{you:1,then:['malu','hati',4500,{you:1}]});setTimeout(()=>S.pg==='usai'&&confetti(),calm?0:500)}};
 const WC=['#e8577a','#1c7c8c','#fff','#f28c38','#3f9464','#7a5bc7'];
 function confetti(){if(calm)return;const W=innerWidth,V=innerHeight;for(let i=0;i<80;i++){const e=document.createElement('i'),x=Math.random()*W,g=(Math.random()-.5)*220,p=(Math.random()<.5?-1:1)*(400+Math.random()*700);e.className='cf';e.style.cssText=`left:${x}px;top:-24px;background:${WC[i%6]};${i%3?'':'width:11px;height:11px;border-radius:50%'}`;$('fx').append(e);
@@ -225,7 +227,7 @@ function dariBawah(d=0){if(calm)return;$('lux').animate([{translate:'0 100vh',ea
   [...$('sambut').firstElementChild.children].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(42vh)'},{opacity:1,transform:'none'}],{duration:950,delay:d+820+i*130,easing:EZ,fill:'backwards'}))}
 function ke(p,awal){
   if(p==='ingat'&&!URG().length)p='rencana';
-  const a=S.pg,A=$(a),B=$(p),maju=PG.indexOf(p)>=PG.indexOf(a)?1:-1;jalan?.();S.pg=p;buka='';menu(false);
+  const a=S.pg,A=$(a),B=$(p),maju=PG.indexOf(p)>=PG.indexOf(a)?1:-1;jalan?.();henti?.();S.pg=p;buka='';menu(false);
   for(const x of PG)$(x).hidden=x!==p;scrollTo(0,0);MASUK[p]();if(p==='task'&&innerWidth<900)$('task').querySelector('.l').scrollTop=0;ukur(p,!awal||awal==='geser');$('polos').classList.toggle('on',p==='usai');for(const i of['av','lo'])$(i).classList.toggle('sem',AWAL.includes(p));if(p!=='proyek'&&S.si)sisi('',true);if(a==='usai')for(const e of $('fx').querySelectorAll('.cf'))e.animate([{opacity:1},{opacity:0}],250).onfinish=()=>e.remove();
   if(awal||calm||a===p)return;
   if(p==='usai'||a==='usai'){   // kelopak bunga di pot membesar menutupi layar, lalu warna tengahnya mengisi; saat kembali menguncup lagi
@@ -244,7 +246,7 @@ function ke(p,awal){
   jalan=()=>{A.classList.remove('out');A.inert=false;an.cancel();if(S.pg!==a)A.hidden=true;jalan=null};const j=jalan;an.finished.then(()=>jalan===j&&j(),()=>{});
   const h=B.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
 }
-let tr;addEventListener('resize',()=>{cancelAnimationFrame(tr);tr=requestAnimationFrame(()=>{if(aktif())ukur(S.pg)})});document.fonts?.ready.then(()=>aktif()&&ukur(S.pg));
+let tr;addEventListener('resize',()=>{cancelAnimationFrame(tr);tr=requestAnimationFrame(()=>{if(!aktif())return;ukur(S.pg);if(S.pg==='target')$('kl').classList.toggle('rapat',$('kl').children.length>(innerWidth<900?1:3));jejak()})});document.fonts?.ready.then(()=>aktif()&&ukur(S.pg));
 
 /* ---------- penggulung ---------- */
 function gulir(el,wadah=C,k='y'){const hal=el===document,e=hal?document.scrollingElement:el,g=document.createElement('div'),y=k==='y',P=y?'scrollTop':'scrollLeft';g.className='gl '+k;g.setAttribute('aria-hidden','true');wadah.append(g);let tm,t=null,ruang=1,sisaG=0;
@@ -252,7 +254,7 @@ function gulir(el,wadah=C,k='y'){const hal=el===document,e=hal?document.scrollin
     g.style.cssText=y?`left:${b.right-18}px;width:18px;top:${m}px;height:${p}px`:`top:${b.bottom-18}px;height:18px;left:${m}px;width:${p}px`;g.classList.add('on');clearTimeout(tm);if(!t)tm=setTimeout(()=>g.matches(':hover')?tampil():g.classList.remove('on'),1100)};
   el.addEventListener('scroll',tampil,{passive:true});if(!hal)el.addEventListener('pointerenter',tampil);(hal?window:el).addEventListener('pointermove',x=>{const b=hal?{right:innerWidth,bottom:innerHeight}:e.getBoundingClientRect();if((y?b.right-x.clientX:b.bottom-x.clientY)<44)tampil()},{passive:true});
   g.onpointerdown=x=>{x.preventDefault();g.setPointerCapture(x.pointerId);t={p:y?x.clientY:x.clientX,s:e[P]};g.classList.add('tarik')};g.onpointermove=x=>{if(t)e[P]=t.s+((y?x.clientY:x.clientX)-t.p)*sisaG/ruang};g.onpointerup=g.onpointercancel=()=>{t=null;g.classList.remove('tarik');tampil()}}
-gulir(document);gulir($('task').querySelector('.l'));gulir($('lp'),$('lp'));for(const i of['ls','pgs','sib','kml'])gulir($(i));
+gulir(document);gulir($('task').querySelector('.l'));gulir($('lp'),$('lp'));for(const i of['ls','pgs','sib','kml','kl','pt','kx'])gulir($(i));gulir($('fm'),$('fm'));
 
 /* ---------- project: daftar semua project ----------
    Aturan status, brief, dan aktivitas memakai wfInfo dari workflow2.js, sama dengan tampilan lama */
@@ -492,6 +494,241 @@ addEventListener('pointerdown',e=>{if(aktif()&&!$('ln').inert&&!e.target.closest
 /* Luxia hanya menyebut satu yang paling penting: revisi dulu, lalu komentar */
 function sebutN(){const r=bacaN().read,u={rev:0,cmt:1,revdone:2},m=isiN().filter(m=>!r.includes(m.id)&&!sudahN.has(m.id)).sort((a,b)=>u[a.kind]-u[b.kind])[0];if(!m)return '';sudahN.add(m.id);return ucap('n'+m.kind,{o:wfPersonName(m.by)||'Seseorang',p:kartuC(m.cardId).title})}
 
+/* ---------- target (gunung), KPI (pos di jalan), dan task-nya ----------
+   Dibaca ulang dari appState tiap kali dipakai. Hitungan dan hak lihat memakai aturan app.js.
+   Letak terakhir yang dilihat disimpan di perangkat, supaya kemajuan baru dimainkan saat gunungnya terlihat */
+const LEPAS='lepas';   // KPI yang belum tersambung ke target
+let SQ={};try{SQ=JSON.parse(localStorage.getItem('taskhub-cozy-kpi'))||{}}catch{}
+const simpanQ=()=>{try{localStorage.setItem('taskhub-cozy-kpi',JSON.stringify(SQ))}catch{}};
+/* Langkah KPI ada di weeklyTasks, dan punya salinan di dailyTasks selama dikerjakan */
+const salinanX=()=>{const s=carriedFromIds(),m=new Map();for(const d of appState.dailyTasks||[])if(d.kpiTaskId&&!d.removed&&!s.has(d.id))m.set(d.kpiTaskId,d);return m};
+const objX=({t,coll},m)=>{const d=coll==='weeklyTasks'?m.get(t.id):t;return {id:t.id,c:t,d,hr:coll==='dailyTasks',t:t.title,o:milik(t),done:!!t.done,jd:d?.date||t.scheduledDate||'',prog:t.done?100:taskProgress(d||t)||taskProgress(t)}};
+const objK=(k,m)=>({id:k.id,c:k,t:k.title,o:k.pic,due:k.deadline?hariKe(k.deadline):Infinity,x:kpiTasksOf(k.id).filter(a=>canViewItem(a.t)).map(a=>objX(a,m))});
+const bulanS=m=>m?new Date(m+'-01T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}):'';
+const objG=(g,m)=>{const i=aku()+':'+g.id,ing=n=>({get:()=>SQ[i]?.[n],set(v){(SQ[i]??=[])[n]=v;simpanQ()},configurable:true}),uang=g.kind==='income'&&+g.amount>0?+g.amount:0;
+  return Object.defineProperties({id:g.id,c:g,t:g.title,j:[g.id===LEPAS?'':catInfo(g.category).label,bulanS(g.month)].filter(Boolean).join(', '),m:g.marketId||'',mn:g.id===LEPAS?'Belum ada target':marketById(g.marketId)?.name||'Semua market',uang,kini:uang?incomeActual(g):0,k:(appState.kpis||[]).filter(k=>(g.id===LEPAS?!targetById(k.targetId):k.targetId===g.id)&&kpiVisible(k)).map(k=>objK(k,m))},{q0:ing(0),v0:ing(1)})};
+function targetL(){const m=salinanX(),l=(appState.targets||[]).filter(targetVisible).map(g=>objG(g,m)),x=objG({id:LEPAS,title:'KPI tanpa target'},m);if(x.k.length)l.push(x);return l.map((g,i)=>({g,i})).sort((a,b)=>menang(a.g)-menang(b.g)||a.i-b.i).map(a=>a.g)}
+const TG=()=>targetL().find(g=>g.id===S.tg),KP=()=>TG()?.k.find(k=>k.id===S.kp),koor=()=>isKoordinator();
+const beresK=k=>k.x.length>0&&k.x.every(x=>x.done),pctK=k=>k.x.length?k.x.filter(x=>x.done).length/k.x.length:0,lewatK=k=>k.due<0&&!beresK(k),merahK=k=>!beresK(k)&&k.due<=3;
+const ketK=k=>beresK(k)?k.c.deadline&&k.x.some(x=>x.c.doneAt>k.c.deadline)?'Selesai terlambat':'Selesai':dl(k),uang=x=>'$'+Number(x).toLocaleString('id-ID'),nK=g=>g.k.filter(beresK).length,usaha=g=>g.k.length?g.k.reduce((a,k)=>a+pctK(k),0)/g.k.length:0;
+/* Urutan jalan: yang selesai dulu, lalu deadline terdekat */
+const jalanK=g=>[...g.k].sort((a,b)=>beresK(b)-beresK(a)||(a.due===b.due?0:a.due-b.due)),giliranK=g=>jalanK(g).find(k=>!beresK(k));
+const hasil=g=>g.uang?{q:g.kini/g.uang,t:`${uang(g.kini)} dari ${uang(g.uang)}`}:{q:g.k.length?nK(g)/g.k.length:0,t:g.k.length?`${nK(g)} dari ${g.k.length} KPI selesai`:'Belum ada KPI'};
+/* Target tidak punya deadline sendiri: mengikuti KPI yang paling akhir */
+const akhirT=g=>{const l=g.k.map(k=>k.due).filter(d=>d<Infinity);return l.length?Math.max(...l):null};
+/* Jenis gunung mengikuti market. j = jalan di lereng dari kaki ke puncak */
+const pohon=(x,y,k,a,b)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0v-16" stroke="#7a4b2c" stroke-width="5"/><circle cy="-25" r="14" fill="${a}"/><circle cx="8" cy="-18" r="9" fill="${b}"/></g>`,cemara=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0v-8" stroke="#6b4a35" stroke-width="5"/><path d="M0-44 11-26H6L15-8H-15L-6-26H-11Z" fill="#2f6b57"/></g>`,kristal=(x,y,k,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M-8 0-10-26 0-42 10-26 8 0Z" fill="#7fe3e6"/><path d="M0-42 10-26 8 0H1Z" fill="#45b8cb"/></g>`;
+const JENIS={
+  // Etsy: bukit musim gugur dengan kios kerajinan
+  Etsy:{w:'#a9552c',j:[[98,262],[236,234],[92,204],[216,172],[114,140],[192,108],[138,78],[160,46]],g:`<path d="M0 281C26 214 62 158 100 100 122 64 138 42 160 42S198 64 218 102C254 166 294 214 320 281Z" fill="#dd9150"/><path d="M160 42C182 42 198 64 218 102 254 166 294 214 320 281H196C232 206 214 110 160 42Z" fill="#c4743b"/><path d="M128 62C142 46 150 42 160 42S182 50 194 64C184 76 176 66 166 74S146 70 128 62Z" fill="#f4cf8a"/><path d="M34 214C90 190 120 222 176 204M84 126C112 116 130 134 160 126M190 168C214 158 234 172 258 166" fill="none" stroke="#f1b878" stroke-width="4" stroke-linecap="round" opacity=".55"/>`,
+    d:pohon(70,232,.9,'#c8432e','#e0693c')+pohon(250,204,.8,'#f0b43c','#e08e2d')+pohon(118,186,.6,'#e0693c','#f0b43c')+pohon(224,148,.55,'#c8432e','#e0693c')+pohon(300,280,1.15,'#f0b43c','#e08e2d')+`<g transform="translate(228 280)"><path d="M0-34H46V0H0Z" fill="#8a5636"/><path d="M7-22H39V-9H7Z" fill="#ffe3ab"/><path d="M-5-34 2-50H44L51-34Z" fill="#fff6e6"/><path d="M5-34 9-50H19L17-34ZM29-34 27-50H37L41-34Z" fill="#d6543c"/><path d="M-4-34H50" stroke="#b5432f" stroke-width="3"/></g>`},
+  // VGen: puncak kristal yang tajam
+  VGen:{w:'#4d3f96',j:[[100,262],[240,238],[96,214],[208,188],[114,164],[186,138],[138,112],[168,84],[160,46]],g:`<path d="M2 281 66 162 90 194 160 38 206 146 232 112 318 281Z" fill="#7768c9" stroke="#7768c9" stroke-width="5" stroke-linejoin="round"/><path d="M160 38 206 146 184 176 214 281H318L232 112 222 150 206 146Z" fill="#5d4dad"/><path d="M160 38 118 132 144 152 158 100ZM66 162 90 194 74 236 48 232Z" fill="#a79bea"/><path d="M232 112 250 160 236 196 222 150Z" fill="#9285dc"/><path d="M160 38 176 76 162 92 146 72Z" fill="#e4defd"/>`,
+    d:kristal(292,280,1.05,14)+kristal(270,282,.75,-12)+kristal(60,230,.6,-18)+kristal(250,206,.55,12)+kristal(84,164,.42,-10)+kristal(20,282,.8,-14)+[[214,92],[106,92],[262,96]].map(([x,y])=>`<path d="M${x} ${y-9}Q${x} ${y} ${x+9} ${y}Q${x} ${y} ${x} ${y+9}Q${x} ${y} ${x-9} ${y}Q${x} ${y} ${x} ${y-9}Z" fill="#fff"/>`).join('')},
+  // Semua market: gunung salju dengan hutan cemara dan air terjun
+  'Semua market':{w:'#3f5f7a',j:[[98,264],[250,236],[84,204],[224,172],[108,142],[192,112],[138,86],[160,44]],g:`<path d="M4 281 160 38 316 281Z" fill="#7d9db6" stroke="#7d9db6" stroke-width="8" stroke-linejoin="round"/><path d="M160 38 316 281H206L176 190 196 130Z" fill="#62839e"/><path d="M160 34 202 100 186 112 172 98 156 118 140 100 120 108 116 102Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M262 196C258 220 266 236 260 281H282C284 246 276 226 274 214Z" fill="#bfe6f5"/><path d="M268 210V276" stroke="#fff" stroke-width="3" stroke-dasharray="9 7"/>`,
+    d:cemara(70,232,.8)+cemara(50,262,.9)+cemara(232,206,.7)+cemara(116,186,.6)+cemara(300,281,1.1)+cemara(240,281,.9)+cemara(22,281,1)+cemara(214,150,.5)}};
+/* Bentuk dipilih di pengaturan market. Market lama yang belum memilih mengikuti namanya */
+const gunungM=m=>m&&(JENIS[m.gunung]?m.gunung:Object.keys(JENIS).find(j=>m.name.toLowerCase().includes(j.toLowerCase())))||'Semua market',jenis=g=>JENIS[gunungM(marketById(g.m))];
+const titik=(q,J)=>{const P=J.slice(1).map((b,i)=>Math.hypot(b[0]-J[i][0],b[1]-J[i][1]));let d=q*P.reduce((a,b)=>a+b);for(let i=0;i<P.length;i++){if(d<=P[i]||i===P.length-1){const r=Math.min(1,d/P[i]),a=J[i],b=J[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]}d-=P[i]}};
+/* Letak kita di gunung: rata-rata task selesai dari semua KPI, jadi tiap task yang dicentang menaikkan jalannya. Puncak hanya kalau semua KPI selesai */
+const letak=g=>!g.k.length?0:nK(g)===g.k.length?1:Math.min(.985,usaha(g));
+/* Letak di jalan KPI, dalam hitungan pos: semua pos yang selesai, ditambah bagian dari pos berikutnya */
+const langkah=g=>{const n=giliranK(g);return !g.k.length?0:n?nK(g)+pctK(n):g.k.length+1};
+const ingatQ=g=>{g.q0??=letak(g);g.v0??=langkah(g)},tamat=g=>letak(g)===1,menang=g=>tamat(g)&&(g.q0??1)===1;
+/* Target kedua dari market yang sama dibalik arahnya supaya tidak kembar */
+const gunung=(g,q=letak(g),balik=(appState.targets||[]).filter(a=>(a.marketId||'')===g.m).findIndex(a=>a.id===g.id)%2===1)=>{const J=jenis(g),[x,y]=titik(q,J.j),d='M'+J.j.map(a=>a.join(' ')).join('L');return `<svg class="gg" viewBox="0 0 320 280" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g${balik?' transform="translate(320 0) scale(-1 1)"':''}>${J.g}<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="nyl" pathLength="1" d="${d}" fill="none" stroke="${J.w}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${q} 2"/><path class="nyl" pathLength="1" d="${d}" fill="none" stroke="var(--ac)" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${q} 2"/>${J.d}<path d="M160 46V10" stroke="${J.w}" stroke-width="4" stroke-linecap="round"/><path class="bd" d="M162 10h30l-8 9 8 9h-30Z" fill="var(--ac)"/><g class="pdk" style="transform:translate(${x}px,${y}px)"><circle r="9" fill="#fff" stroke="${J.w}" stroke-width="5"/></g></g></svg>`};
+/* Titik dan jalan yang menyala selalu bergerak bersama */
+const tandaiG=(w,g,q)=>{const[x,y]=titik(q,jenis(g).j);w.querySelector('.pdk').style.transform=`translate(${x}px,${y}px)`;for(const e of w.querySelectorAll('.nyl'))e.setAttribute('stroke-dasharray',`${q} 2`)};
+/* Gunung berpijak di tanah: yang mulur dan berayun adalah puncaknya */
+const goyangG=(w,k=1,ms=620)=>calm||w.querySelector('.gg')?.animate([{transform:'none'},{transform:`scale(${1+.035*k},${1-.05*k})`,offset:.22},{transform:`scale(${1-.02*k},${1+.045*k}) skewX(${-1.6*k}deg)`,offset:.5},{transform:`scale(1,${1-.012*k}) skewX(${1*k}deg)`,offset:.76},{transform:'none'}],{duration:ms,easing:'ease-in-out'});
+/* Mendaki dari a ke b. NAIK menyimpan letak saat ini supaya gambar ulang di tengah jalan tidak melompat */
+let NAIK=null;function mendaki(w,g,a,b,d,tunda,tiap,usai){const t0=performance.now()+tunda,m=w.querySelector('.pdk'),N=NAIK={g,q:a};requestAnimationFrame(function f(n){if(!m.isConnected||NAIK!==N){if(NAIK===N)NAIK=null;return}const k=Math.max(0,Math.min(1,(n-t0)/d)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;N.q=a+(b-a)*e;tandaiG(w,g,N.q);tiap?.(e);if(k<1)return requestAnimationFrame(f);NAIK=null;if(b>a)goyangG(w);usai?.()})}
+/* Penghargaan: medali emas berisi gunung target itu */
+const KERANG=Array.from({length:28},(_,i)=>{const a=i*Math.PI/14,r=i%2?47:53;return (60+Math.cos(a)*r).toFixed(1)+' '+(54+Math.sin(a)*r).toFixed(1)}).join('L'),
+ isiM=(g,k='')=>{const J=jenis(g);return `<svg class="${k}" viewBox="0 0 120 142" aria-hidden="true"><path d="M38 84 22 136 40 130 52 141 64 92Z" fill="${J.w}"/><path d="M82 84 98 136 80 130 68 141 56 92Z" fill="${J.w}"/><path d="M82 84 98 136 80 130 74 112Z" fill="#fff" opacity=".18"/><path d="M${KERANG}Z" fill="#eda62b" stroke="#eda62b" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="54" r="43" fill="#ffd968"/><circle cx="60" cy="54" r="36" fill="#fff1c4"/><g transform="translate(33 26) scale(.169)">${J.g}<path d="M160 46V-6" stroke="${J.w}" stroke-width="9"/><path d="M162-6h44l-12 13 12 13h-44Z" fill="#e8577a"/></g></svg>`},
+ medali=(g,k='kil')=>`<span class="mdl ${k}">${isiM(g)}</span>`;
+
+const papanM=g=>`<span class="pl">${esc(g.mn)}</span>`;
+const kabarT=g=>{const l=g.k.filter(lewatK).length,n=giliranK(g);return l?`<small class="pn x">${l} KPI lewat deadline</small>`:`<small class="pn">${n?'Berikutnya: '+esc(n.t):g.k.length?menang(g)?'Target selesai':'Buka untuk merayakan':koor()?'Buka untuk menambah KPI':'Belum ada KPI'}</small>`};
+/* Saringan market dan kategori ada di satu daftar */
+function saringT(l){const e=$('kf'),f=S.ft||'',M=[...new Set((appState.targets||[]).map(g=>g.marketId).filter(i=>marketById(i)))],K=KPI_CATEGORIES.filter(c=>(appState.targets||[]).some(g=>g.category===c.id));
+  isi(e,`<option value="">Semua target</option>${M.length?`<optgroup label="Market">${M.map(i=>`<option value="m${esc(i)}">${esc(marketById(i).name)}</option>`).join('')}</optgroup>`:''}${K.length?`<optgroup label="Kategori">${K.map(c=>`<option value="k${c.id}">${esc(c.label)}</option>`).join('')}</optgroup>`:''}`);e.value=f;if(e.selectedIndex<0)e.value=S.ft='';e.hidden=M.length+K.length<2;
+  const v=e.value;return !v?l:l.filter(g=>v[0]==='m'?g.m===v.slice(1)||g.k.some(k=>k.c.marketId===v.slice(1)):g.c.category===v.slice(1)||g.k.some(k=>k.c.category===v.slice(1)))}
+function isiT(){const S0=saringT(targetL());$('target').querySelector('[data-a=tbaru]').hidden=!koor();$('kl').classList.toggle('rapat',S0.length>(innerWidth<900?1:3));isi($('kl'),S0.map(g=>{const h=hasil(g),a=akhirT(g);return `<button class="tk${menang(g)?' ok':''}" data-tt="${esc(g.id)}"><span class="gp">${gunung(g,g.q0)}${papanM(g)}</span><span class="ik"><b>${esc(g.t)}</b><small>${[g.j,a===null||tamat(g)?'':dl({due:a}).toLowerCase()].filter(Boolean).map(esc).join(', ')}</small><span class="bar"><i style="width:${Math.min(100,h.q*100)}%"></i></span><span class="ds"><span>${h.t}</span>${g.uang&&g.k.length?`<small>${nK(g)} dari ${g.k.length} KPI selesai</small>`:''}</span>${kabarT(g)}</span>${menang(g)?medali(g):''}</button>`}).join('')||`<p style="align-self:center">${S.ft?'Tidak ada target yang cocok.':koor()?'Belum ada target. Tambahkan satu dulu, ya.':'Belum ada target yang melibatkanmu.'}</p>`)}
+const CEK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 5 5L19 7"/></svg>',HIAS=['<path d="M40 92V58" stroke="#8a5a3c" stroke-width="7"/><circle cx="40" cy="38" r="27" fill="var(--h2)"/><circle cx="56" cy="50" r="17" fill="var(--h3)"/>','<path d="M8 90C4 66 24 56 36 66c6-20 38-14 36 8 8 4 8 12 4 16Z" fill="var(--h2)"/><circle cx="26" cy="74" r="4" fill="#f59fb0"/><circle cx="46" cy="70" r="4" fill="#f7c65b"/><circle cx="62" cy="80" r="4" fill="#f59fb0"/>','<path d="M40 92V70" stroke="#8a5a3c" stroke-width="7"/><path d="M40 8 64 44H54L70 74H10L26 44H16Z" fill="var(--h3)"/>','<path d="M6 90 24 54 44 44 66 60 76 90Z" fill="color-mix(in srgb,var(--mut) 60%,var(--wall))"/><path d="M44 44 66 60 76 90H50Z" fill="color-mix(in srgb,var(--mut) 80%,var(--wall))"/>','<path d="M40 92V70" stroke="#8a5a3c" stroke-width="7"/><path d="M40 8 64 44H54L70 74H10L26 44H16Z" fill="var(--h3)"/><path d="M40 8 56 32 46 30 40 38 33 30 24 32ZM26 44 54 44 60 56 46 52 34 58 20 55Z" fill="#fff"/>','<path d="M18 66a14 14 0 0 1 2-27 20 20 0 0 1 38-4 15 15 0 0 1 4 31Z" fill="#fff" opacity=".85"/>'],
+ BENDERA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg>',TENDA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 12 5l9 15ZM12 12l-4 8h8Z"/></svg>';
+/* Di halaman semua target, gunung yang task-nya baru dicentang ikut naik. Yang siap dirayakan menunggu dibuka */
+const naikT=()=>targetL().forEach(g=>{const a=g.q0,b=letak(g);if(a===b||b===1)return;const w=$('kl').querySelector(`[data-tt="${CSS.escape(g.id)}"] .gp`);if(!w)return;g.q0=b;if(calm)return tandaiG(w,g,b);const t0=performance.now()+1000;requestAnimationFrame(function f(n){if(!w.isConnected)return;const k=Math.max(0,Math.min(1,(n-t0)/1100)),e=k*k*(3-2*k);tandaiG(w,g,a+(b-a)*e);if(k<1)requestAnimationFrame(f);else if(b>a)goyangG(w)})});
+const urutX=(a,b)=>(a.jd||'9').localeCompare(b.jd||'9'),dsk=s=>s?.trim()?`<p class="dsk">${esc(s.trim())}</p>`:'';
+/* Urutan di dokumen dari kaki ke puncak; di layar dibalik, jadi jalannya dimulai dari bawah */
+function isiJalan(){const g=TG(),h=hasil(g),J=jalanK(g),n=giliranK(g)?.id,N=J.length,atur=koor()&&g.id!==LEPAS;$('tgt').querySelector('h1').textContent=g.t;$('ut').textContent=g.id===LEPAS?'Sambungkan ke target lewat Ubah KPI':`Target ${g.m?g.mn:'semua market'}, ${g.j[0].toLowerCase()+g.j.slice(1)}`;$('g5').innerHTML=gunung(g,NAIK?.g.id===g.id?NAIK.q:g.q0)+papanM(g);
+  $('rt').innerHTML=`<div class="hs"><small>${g.uang?'Hasil, dari laporan market':'Hasil'}</small><b>${h.t}</b><div class="bar"><i style="width:${Math.min(100,h.q*100)}%"></i></div></div>${g.uang&&N?`<div class="hp0"><small>Usaha</small><b>${nK(g)} dari ${N} KPI selesai</b></div>`:''}${atur?'<button class="kc" data-a="kbaru">Tambah KPI</button><button class="tx" data-a="tubah" style="margin-left:-20px">Ubah target</button>':''}${dsk(g.c.desc)}`;
+  const ok=N&&nK(g)===N,kurang=g.uang?g.kini<g.uang?(ok?`Semua usahanya selesai. Hasilnya masih kurang ${uang(g.uang-g.kini)}`:`Kurang ${uang(g.uang-g.kini)} lagi`):'Target tercapai!':ok?'Target tercapai!':'Selesaikan semua KPI untuk sampai di sini',hias=r=>{const t=r/Math.max(1,N-1);return HIAS[(t<.34?0:t<.7?2:4)+r%2]};
+  $('pt').innerHTML=`<div id="jl"><svg aria-hidden="true"></svg><div class="ps uj b"><span class="nd">${TENDA}</span><span>${N?'Mulai dari sini':koor()?'Belum ada KPI. Tambahkan usaha pertama untuk mulai mendaki.':'Belum ada KPI di target ini.'}</span></div>${J.map((k,r)=>{const d=k.x.filter(x=>x.done).length,nx=k.x.filter(x=>!x.done).sort(urutX)[0],ok=beresK(k),i=k.id;return `<button class="ps${r%2?' b':''}" data-kk="${esc(i)}"><span class="nd${ok?' ok':''}${lewatK(k)?' x':''}${i===n?' kini':''}" style="--q:${pctK(k)*100}">${ok?CEK:`<span>${r+1}</span>`}</span><span class="kr2">${i===n?'<em>Lanjut di sini</em>':''}<b>${esc(k.t)}</b><span class="ds"><span>PIC ${esc(nama(k.o))}</span><b class="${merahK(k)?'x':''}">${ketK(k)}</b></span><span class="ds"><span>${k.x.length?`${d} dari ${k.x.length} task selesai`:'Belum ada task'}</span></span>${nx?`<small class="nx">Langkah berikutnya: ${esc(nx.t)}</small>`:''}</span><svg class="hs2" viewBox="0 0 80 96" aria-hidden="true">${hias(r)}</svg></button>`}).join('')}${g.id===LEPAS?'':`<div class="ps uj pk${N%2?' b':''}">${ok?`<button class="nd ${menang(g)?'md':'kini'}" data-a="raya" aria-label="Rayakan lagi">${menang(g)?medali(g):BENDERA}</button>`:`<span class="nd">${BENDERA}</span>`}<span><b>${esc(g.t)}</b>${kurang}</span></div>`}</div>`}
+/* Jalan digambar mengikuti letak pos yang sebenarnya, jadi tetap pas untuk nama panjang dan banyak KPI */
+let POS=[],kiniP=0,JG=null,UJ=[];
+function jejak(gambar){const w=$('jl');if(!w||!w.offsetWidth)return;const s=w.firstElementChild,ps=[...w.querySelectorAll('.ps')],t=ps.map(e=>{const n=e.querySelector('.nd');return [e.offsetLeft+n.offsetLeft+n.offsetWidth/2,e.offsetTop+n.offsetTop+n.offsetHeight/2]});POS=t;kiniP=Math.max(0,ps.findIndex(e=>e.querySelector('.kini')));const g=TG(),v=g.v0??langkah(g),R=ps.map(e=>e.querySelector('.nd').offsetWidth/2);
+  const L=a=>`M${a[0].join(' ')}`+a.slice(1).map((b,i)=>{const[x,y]=a[i],h=(b[1]-y)*.55;return `C${x} ${y+h} ${b[0]} ${b[1]-h} ${b[0]} ${b[1]}`}).join('');
+  s.innerHTML=`<path d="${L(t)}" stroke="color-mix(in srgb,var(--wall),var(--ink) 13%)" stroke-width="26"/><path class="nyl" d="${L(t)}" stroke="var(--ac)" stroke-width="26"/><path d="${L(t)}" stroke="var(--card)" stroke-opacity=".75" stroke-width="3" stroke-dasharray="2 13"/>`;
+  const n=s.children[1];UJ=t.map((_,i)=>{if(!i)return{p:0,r:R[0]};const q=document.createElementNS('http://www.w3.org/2000/svg','path');q.setAttribute('d',L(t.slice(0,i+1)));return{p:q.getTotalLength(),r:R[i]}});nyalakan(v);
+  if(gambar&&!calm&&v){const l=panjangJ(v);n.animate([{strokeDasharray:'0 99999'},{strokeDasharray:`${l} 99999`}],{duration:600+v*90,delay:320,easing:'cubic-bezier(.4,0,.2,1)',fill:'backwards'})}}
+/* Bagian dari satu pos diukur dari tepi lingkaran ke tepi lingkaran, supaya 1 task pun terlihat */
+const panjangJ=v=>{const i=Math.min(Math.floor(v),UJ.length-1),a=UJ[i],b=UJ[i+1],q=v-i;return !a?0:!b||!q?a.p:a.p+a.r+(b.p-b.r-a.p-a.r)*q},nyalakan=v=>$('jl').querySelector('svg .nyl')?.setAttribute('stroke-dasharray',`${panjangJ(v)} 99999`);
+/* Kemajuan sejak terakhir dilihat dimainkan: gunung dan jalan KPI naik bersama. Kalau sampai puncak, dirayakan */
+function majuJ(){const g=TG();if(!g)return;const a=g.q0??letak(g),b=letak(g),va=g.v0??langkah(g),vb=langkah(g);g.q0=b;g.v0=vb;if(a===b&&va===vb)return;const sampai=()=>b===1&&a<1&&g.id!==LEPAS&&S.pg==='tgt'&&rayakan();
+  if(calm){tandaiG($('g5'),g,b);nyalakan(vb);return sampai()}const p=$('pt'),s0=p.scrollTop,s1=b===1?0:s0;
+  mendaki($('g5'),g,a,b,b===1?1900:1200,500,e=>{if(S.tg!==g.id)return;nyalakan(va+(vb-va)*e);if(s1!==s0)p.scrollTop=s0+(s1-s0)*e},sampai)}
+/* ---------- sampai di puncak: gunung menyemburkan koin emas, koinnya mengisi penghargaan ---------- */
+let henti=null;
+function rayakan(){if(henti)return;const g=TG(),W=$('g5'),J=$('juara'),K=$('koin'),L0=$('tgt').querySelector('.l'),hal=()=>S.pg==='tgt'&&S.tg===g.id;let mati=false,tm=[];const nanti=(f,d)=>tm.push(setTimeout(()=>!mati&&f(),d));
+  const isi=()=>{const r=L0.getBoundingClientRect(),y=innerWidth<900?Math.max(r.top,$('sill').getBoundingClientRect().bottom):r.top;J.style.cssText=`left:${r.left}px;top:${y}px;width:${r.width}px;height:${Math.min(innerHeight,r.bottom)-y}px`;
+    J.innerHTML=`<span class="mdl">${isiM(g,'ks')}${isiM(g,'em')}</span><h2 id="jh">${g.uang>g.kini?'Semua KPI selesai!':'Target selesai!'}</h2><p>${esc(g.t)}</p><button class="go">Pasang di puncak</button>`;J.hidden=false;L0.inert=true},
+   tutupJ=()=>{mati=true;henti=null;tm.forEach(clearTimeout);J.hidden=true;J.innerHTML='';K.hidden=true;L0.inert=false;removeEventListener('keydown',esc2)},esc2=e=>{if(e.key==='Escape'&&J.querySelector('.go')?.style.visibility!=='hidden')pasang()};
+  henti=tutupJ;addEventListener('keydown',esc2);
+  const pasangN=()=>{const n=$('jl').querySelector('.pk .nd');n.className='nd md';n.innerHTML=medali(g);return n};
+  async function pasang(){if(mati||J.dataset.pergi)return;J.dataset.pergi=1;const m=J.querySelector('.mdl'),n=pasangN(),t=n.firstElementChild;$('pt').scrollTop=0;
+    if(!calm){const a=m.getBoundingClientRect(),b=t.getBoundingClientRect();t.style.visibility='hidden';J.animate([{backgroundColor:getComputedStyle(J).backgroundColor},{backgroundColor:'transparent'}],{duration:420,fill:'forwards'});for(const e of[...J.children].slice(1))e.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});
+      await m.animate([{transform:'none'},{transform:`translate(${b.x+b.width/2-a.x-a.width/2}px,${b.y+b.height/2-a.y-a.height/2}px) scale(${b.width/a.width})`}],{duration:720,easing:'cubic-bezier(.6,-.2,.2,1)',fill:'forwards'}).finished;
+      t.style.visibility='';if(!mati)n.animate([{scale:1},{scale:1.22},{scale:.94},{scale:1}],{duration:520,easing:'ease-out'})}
+    delete J.dataset.pergi;if(!mati){tutupJ();n.focus({preventScroll:true})}}
+  const siapJ=()=>{J.querySelector('.go').onclick=pasang};delete J.dataset.pergi;
+  L?.pesta();L?.aksi('senang','hati',7000,{you:1});omong('kata5',ucap('kpipuncak'));
+  if(calm){isi();siapJ();return J.querySelector('.go').focus()}
+  // gunung menarik napas, lalu puncaknya menyembur dan bergetar
+  const G=W.querySelector('.gg'),r=kotakG(G),px=r.x+160*r.k,py=r.y+46*r.k,tanah=r.y+280*r.k,X=K.getContext('2d'),D=Math.min(2,devicePixelRatio||1);
+  G.animate([{transform:'none'},{transform:'scale(1.07,.88)',offset:.55},{transform:'scale(.95,1.1)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
+  nanti(()=>{const f=[];for(let i=0;i<=26;i++){const k=1-i/26,z=i%2?1:-1;f.push({transform:i===26?'none':`scale(${1-.018*z*k},${1+.03*z*k}) skewX(${z*1.5*k}deg)`})}G.animate(f,{duration:3300,easing:'linear'});for(const e of W.querySelectorAll('.nyl'))e.animate([{strokeWidth:e.getAttribute('stroke-width')},{strokeWidth:+e.getAttribute('stroke-width')+4},{strokeWidth:e.getAttribute('stroke-width')}],{duration:640,iterations:5,easing:'ease-in-out'})},900);
+  K.width=innerWidth*D;K.height=innerHeight*D;K.hidden=false;
+  const S0=document.createElement('canvas'),q=S0.getContext('2d');S0.width=S0.height=64;for(const[c,R]of[['#c97f16',31],['#f7b733',28],['#ffd968',22],['#f2aa2a',19]]){q.fillStyle=c;q.beginPath();q.arc(32,32,R,0,7);q.fill()}q.fillStyle='#fff0b8';q.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,R=i%2?5.500:13;q.lineTo(32+Math.cos(a)*R,32+Math.sin(a)*R)}q.fill();
+  const koin=[],kilat=[],TUJU=42,BEBAS=Math.min(110,Math.round(innerWidth/11));let dikirim=0,bebas=0,masukK=0,lalu=performance.now();const t0=lalu+820,acak=Math.random;let em,mm,full=false;
+  nanti(()=>{isi();J.querySelector('.em').style.clipPath='inset(100% -10% 0 -10%)';for(const e of[...J.children].slice(1))e.style.visibility='hidden';J.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease'});em=J.querySelector('.em');mm=J.querySelector('.mdl');mm.animate([{transform:'translateY(40px) scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:620,easing:'cubic-bezier(.3,1.5,.5,1)'})},1500);
+  const penuh=()=>{full=true;em.style.clipPath='';mm.classList.add('kil');mm.animate([{transform:'none'},{transform:'scale(1.25) rotate(-5deg)'},{transform:'scale(.95) rotate(3deg)'},{transform:'none'}],{duration:760,easing:'ease-out'});const b=mm.getBoundingClientRect();for(let i=0;i<26;i++){const a=i/26*6.28;kilat.push({x:b.x+b.width/2,y:b.y+b.height*.4,a,v:190+acak()*260,t:0})}
+    L?.pesta();[...J.children].slice(1).forEach((e,i)=>{e.style.visibility='';e.animate([{opacity:0,transform:'translateY(22px) scale(.92)'},{opacity:1,transform:'none'}],{duration:560,delay:160+i*110,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'})});siapJ();J.querySelector('.go').focus({preventScroll:true})};
+  requestAnimationFrame(function f(n){if(mati)return;if(!hal())return tutupJ();const d=Math.min(.033,(n-lalu)/1000);lalu=n;const T=(n-t0)/1000;X.setTransform(D,0,0,D,0,0);X.clearRect(0,0,innerWidth,innerHeight);
+    if(T>0&&T<3.9){const k=Math.min(1,T*5,(3.9-T)*1.6),R=(70+Math.sin(n/70)*9)*Math.max(.6,r.k)*k,c=X.createRadialGradient(px,py,0,px,py,R);c.addColorStop(0,'rgba(255,244,190,.95)');c.addColorStop(.35,'rgba(255,196,60,.55)');c.addColorStop(1,'rgba(255,170,30,0)');X.fillStyle=c;X.fillRect(px-R,py-R,R*2,R*2)}
+    const mau=Math.min(BEBAS,Math.max(0,T)/2.900*BEBAS+(T>0?14:0)),sk=Math.min(1.15,Math.max(.62,r.k*.8));while(bebas<mau){bebas++;koin.push({x:px+(acak()-.5)*16*r.k,y:py,vx:(acak()-.5)*Math.min(620,innerWidth*.75),vy:-(520+acak()*430)*Math.min(1,.35+py/420),s:(17+acak()*13)*sk,p:acak()*6,w:5+acak()*9,n:0,o:1})}
+    if(mm){const kirim=Math.min(TUJU,Math.max(0,T-1.050)/2.100*TUJU);while(dikirim<kirim){dikirim++;koin.push({u:0,x0:px,y0:py,c:acak(),s:(20+acak()*10)*sk,p:acak()*6,w:9})}}
+    const b=mm?.getBoundingClientRect();
+    for(let i=koin.length-1;i>=0;i--){const c=koin[i];c.p+=c.w*d;let o=1;
+      if(c.u!==undefined){c.u+=d/.95;const u=Math.min(1,c.u),e=u*u*(3-2*u)*.6+u*u*.4,tx=b.x+b.width/2,ty=b.y+b.height*.4,cx=(c.x0+tx)/2+(c.c-.5)*160,cy=Math.max(-60,Math.min(c.y0,ty)-120-c.c*190);c.x=(1-e)*(1-e)*c.x0+2*(1-e)*e*cx+e*e*tx;c.y=(1-e)*(1-e)*c.y0+2*(1-e)*e*cy+e*e*ty;
+        if(u===1){koin.splice(i,1);masukK++;em.style.clipPath=`inset(${100-masukK/TUJU*100}% -10% 0 -10%)`;if(masukK%3===0)mm.animate([{scale:1},{scale:1.05},{scale:1}],{duration:160});if(masukK===TUJU)penuh();continue}}
+      else{c.vy+=1050*d;c.x+=c.vx*d;c.y+=c.vy*d;if(c.vy>0&&c.n<2&&c.y>tanah-c.s/2&&c.y<tanah+30&&c.x>r.x-40){c.y=tanah-c.s/2;c.vy*=-.42;c.vx*=.6;c.n++}if(c.n>1)c.o-=d*2.200;o=c.o;if(o<=0||c.y>innerHeight+40){koin.splice(i,1);continue}}
+      const z=Math.cos(c.p),h=c.s/2;X.globalAlpha=o;X.save();X.translate(c.x,c.y);X.fillStyle='#b8730f';X.beginPath();X.ellipse(h*.12*Math.sign(z),0,Math.max(h*.16,Math.abs(z)*h),h,0,0,7);X.fill();X.scale(Math.max(.08,Math.abs(z)),1);X.drawImage(S0,-h,-h,c.s,c.s);X.restore()}
+    for(let i=kilat.length-1;i>=0;i--){const c=kilat[i];c.t+=d*1.300;if(c.t>=1){kilat.splice(i,1);continue}const e=1-Math.pow(1-c.t,3),x=c.x+Math.cos(c.a)*c.v*e,y=c.y+Math.sin(c.a)*c.v*e,z=9*(1-c.t);X.globalAlpha=1-c.t;X.fillStyle=i%2?'#ffd968':'#f2a02a';X.beginPath();for(let j=0;j<8;j++){const a=j*Math.PI/4,R=j%2?z*.35:z;X.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R)}X.fill()}
+    X.globalAlpha=1;if(full&&!koin.length&&!kilat.length){K.hidden=true;return}requestAnimationFrame(f)})}
+/* Masuk dari kaki gunung, lalu pandangan naik sampai pos yang sedang dikerjakan */
+/* Selama pandangan bergerak pos tidak bisa diklik, supaya tidak salah buka */
+let naikJ=0,selesaiJ=()=>{};function keGiliran(pelan){const p=$('pt'),m=p.scrollHeight-p.clientHeight,t=m>0&&POS[kiniP]?POS[kiniP][1]/(1+p.clientHeight/m):0;cancelAnimationFrame(naikJ);if(!pelan||calm||m<4)return p.scrollTop=t;p.scrollTop=m;const a=performance.now()+250,d=Math.min(1100,500+kiniP*90),w=$('jl');w.style.pointerEvents='none';selesaiJ=()=>{cancelAnimationFrame(naikJ);w.style.pointerEvents=''};naikJ=requestAnimationFrame(function f(n){const q=Math.max(0,Math.min(1,(n-a)/d)),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;p.scrollTop=m+(t-m)*e;if(q<1)naikJ=requestAnimationFrame(f);else selesaiJ()})}
+for(const n of['wheel','pointerdown','keydown'])addEventListener(n,()=>selesaiJ(),{passive:true});
+/* ---------- satu KPI ---------- */
+const hariS=x=>{const n=hariKe(x);return n?n===1?'Besok':n===-1?'Kemarin':tgl(x):'Hari ini'},kapanX=x=>!x.jd?'Belum dijadwalkan':hariS(x.jd)+(x.jd<getTodayISO()&&!x.done?', terlewat':'');
+const ketX=x=>[nama(x.o),x.done||x.o===aku()&&x.jd===getTodayISO()?'':kapanX(x),x.prog&&!x.done?x.prog+'%':'',x.d?.notes?.[x.d.date]?'Ada catatan':''].filter(Boolean).join(' · ');
+const bolehA=k=>canManageKpiTasks(k.c)||currentUser.role==='admin';   // sama dengan formulir lama: PIC, Admin, dan Koordinator bisa menambah
+const barisX=(x,k)=>{const o=buka==='x'+x.id,h=getTodayISO(),bisa=canEditItem(x.c),ed=bisa||canManageKpiTasks(k.c),l=assignableUsers().map(u=>u.id);if(!l.includes(x.o))l.unshift(x.o);return `<div class="t${o?' open':''}" data-x="${esc(x.id)}"><div class="ln"><button class="q" role="checkbox" aria-checked="${x.done}"${bisa?'':' disabled'}>${ck}<span>${esc(x.t)}<small>${esc(ketX(x))}</small></span></button>${x.o===aku()&&!x.done&&!(x.hr&&x.jd===h)?`<button class="hi" aria-pressed="${x.jd===h}" aria-label="Kerjakan hari ini: ${esc(x.t)}">${x.jd===h?'✓':'+'} Hari ini</button>`:''}${ed?`<button class="ed" aria-label="Edit ${esc(x.t)}" aria-expanded="${o}"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1.500 2h13L8 11Z"/></svg></button>`:''}</div>
+ ${ed?`<div class="dt"><div><label>Judul<input class="in" data-f="t" maxlength="200" value="${esc(x.t)}"></label>${bisa?`<label>Progres${geser(`data-f="prog" value="${x.prog}"`)}</label>`:''}<div class="d2"><label>Dikerjakan oleh<select class="in" data-f="o">${l.map(i=>`<option value="${esc(i)}"${i===x.o?' selected':''}>${esc(nama(i))}</option>`).join('')}</select></label><label>Tanggal dikerjakan<input class="in" type="date" data-f="jd" value="${esc(x.jd)}"></label></div><label>Deskripsi<textarea class="in" rows="2" data-f="desc" placeholder="Penjelasan task ini">${esc(x.c.desc||'')}</textarea></label>${x.d&&bisa?`<label>Catatan untuk laporan<textarea class="in" rows="2" maxlength="1000" data-f="note">${esc(x.d.notes?.[x.d.date]||'')}</textarea></label>`:''}<button class="del">Hapus task</button></div></div>`:''}</div>`};
+function kepalaK(){const g=TG(),k=KP(),d=k.x.filter(x=>x.done).length,H=$('kpx');H.querySelector('h1').textContent=k.t;H.querySelector('.kb span').textContent=S.dk==='task'?'Task hari ini':'Kembali';$('un').textContent=g.id===LEPAS?'KPI ini belum tersambung ke target':'KPI untuk target '+g.t;ingatQ(g);const a=NAIK?.g.id===g.id?NAIK.q:g.q0,b=letak(g);$('g6').innerHTML=gunung(g,a)+papanM(g);/* langkah terakhir ke puncak dimainkan di halaman targetnya */if(a!==b&&b<1){g.q0=b;if(calm)tandaiG($('g6'),g,b);else mendaki($('g6'),g,a,b,900,260)}else if(a!==b&&g.q0===1)tandaiG($('g6'),g,b);
+  $('rx').innerHTML=`<div class="hs"><small>Progres</small><b>${k.x.length?`${d} dari ${k.x.length} task selesai`:'Belum ada task'}</b><div class="bar"><i style="width:${pctK(k)*100}%"></i></div></div><div><small>PIC</small><b>${esc(nama(k.o))}</b></div><div><small>Deadline</small><b class="${merahK(k)?'x':''}">${k.c.deadline?`${tgl(k.c.deadline)}, ${ketK(k).toLowerCase()}`:'Belum ada'}</b></div>${koor()?'<button class="tx" data-a="kubah">Ubah KPI</button>':''}${dsk(k.c.desc)}`;$('xb').form.hidden=!bolehA(k)}
+/* Baris meluncur ke kelompok barunya */
+function isiX(){const w=$('kx'),k=KP(),h=getTodayISO(),y=new Map([...w.querySelectorAll('.t')].map(e=>[e.dataset.x,e.getBoundingClientRect().top])),f=document.activeElement,fx=w.contains(f)&&f.closest('.t')?.dataset.x,fc=fx&&(f.dataset.f?`[data-f=${f.dataset.f}]`:'.'+f.classList[0]),b0=$('rx').querySelector('.bar i')?.style.width;
+  const G=[['Hari ini',k.x.filter(x=>!x.done&&x.jd===h)],['Berikutnya',k.x.filter(x=>!x.done&&x.jd!==h).sort(urutX)],['Selesai',k.x.filter(x=>x.done)]].filter(a=>a[1].length);
+  w.innerHTML=G.map(([t,a])=>`<section class="kx"><h2>${t}<span>${a.length}</span></h2><div class="grp">${a.map(x=>barisX(x,k)).join('')}</div></section>`).join('')||`<p>Belum ada task.${bolehA(k)?' Tulis langkah pertamanya di atas.':''}</p>`;for(const i of w.querySelectorAll('[type=range]'))atur(i);kepalaK();S.kx=sidikK();
+  if(fx)w.querySelector(`[data-x="${CSS.escape(fx)}"] ${fc}`)?.focus({preventScroll:true});
+  if(!calm){const b=$('rx').querySelector('.bar i');if(b0&&b0!==b.style.width)b.animate([{width:b0},{width:b.style.width}],{duration:600,easing:EZ});if(y.size)for(const e of w.querySelectorAll('.t')){const a=y.get(e.dataset.x),n=e.getBoundingClientRect().top;if(a===undefined)e.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:400,easing:EZ});else if(Math.abs(a-n)>1)e.animate([{transform:`translateY(${a-n}px)`},{transform:'none'}],{duration:520,easing:EZ})}}}
+/* Sidik isi halaman: dipakai supaya data yang datang dari anggota lain hanya menggambar ulang kalau memang berubah */
+const sidikK=()=>{const g=TG();return g?JSON.stringify([g.c,g.kini,g.k.map(k=>[k.c,k.x.map(x=>[x.c,x.d?.date,x.d?.progress,x.d?.notes])])]):''};
+function segarT(){if(nutup||henti||NAIK||$('fm').open)return;if(S.pg==='target')return isiT();if(!TG()||S.pg==='kpx'&&!KP()){const n=TG()?'tgt':'target';toast(n==='tgt'?'KPI ini sudah dihapus':'Target ini sudah dihapus');return ke(n)}
+  const s=sidikK();if(s===S.kx)return;if(S.pg==='kpx'){if(!$('kx').contains(document.activeElement)||document.activeElement.matches('button'))isiX()}else{S.kx=s;const y=$('pt').scrollTop;isiJalan();jejak();$('pt').scrollTop=y;majuJ()}}
+/* Task yang sama di KPI dan di task hari ini selalu diubah bersamaan */
+const berdua=(x,f)=>{f(x.c);if(x.d&&x.d!==x.c&&canEditItem(x.d))f(x.d)};
+/* Masuk ke task hari ini. Salinan lama yang belum selesai digantikan, tidak digandakan */
+function hariIniX(w){const d=salinanX().get(w.id),h=getTodayISO();w.scheduledDate=h;w.promoted=true;if(d?.date===h)return d;const id='sch_'+w.id,n=assigneeFields({id:appState.dailyTasks.some(t=>t.id===id)?uid('dy'):id,title:w.title,desc:w.desc||'',date:h,done:false,isRoutine:false,fromWeekly:w.id,scheduledFor:h,kpiId:w.kpiId,kpiTaskId:w.id,...taskProgress(w)?{progress:w.progress}:{},...w.notes?{notes:w.notes}:{},...w.wfCardId?{wfCardId:w.wfCardId}:{},...d&&!d.done?{carriedFrom:d.id}:{}},w.assignee);appState.dailyTasks.push(n);return n}
+const lepasX=w=>{const d=salinanX().get(w.id);if(d&&!d.done){if(taskProgress(d))w.progress=d.progress;if(d.notes)w.notes=d.notes;removeDailyTask(d)}w.promoted=false};
+function jadwalX(x,v){const h=getTodayISO();if(x.hr){if(v>h){appState.weeklyTasks.push(assigneeFields({id:uid('wk'),title:x.c.title,desc:x.c.desc||'',kpiId:x.c.kpiId,scheduledDate:v,done:false,...taskProgress(x.c)?{progress:x.c.progress}:{},...x.c.wfCardId?{wfCardId:x.c.wfCardId}:{}},x.c.assignee));removeDailyTask(x.c)}else if(v)x.c.date=v}
+  else if(v&&v<=h)hariIniX(x.c);else{lepasX(x.c);x.c.scheduledDate=v}ubah()}
+function centangX(x,ok,e){const k=KP(),dulu=beresK(k);ingatQ(TG());x.c.progress=0;markDailyDone(x.c,ok);if(!x.hr)delete x.c.doneTs;if(x.d&&x.d!==x.c&&canEditItem(x.d)){x.d.progress=0;markDailyDone(x.d,ok)}ubah();
+  e?.querySelector('.q').setAttribute('aria-checked',ok);setTimeout(()=>S.pg==='kpx'&&KP()&&isiX(),calm?0:380);if(ok){const g=TG(),m=beresK(KP())&&!dulu;L?.aksi('senang',m?'hati':'peace',2600,{you:1});if(m)L?.pesta();omong('kata6',ucap(m?'kpimekar':'kpitumbuh',{k:k.t}));if(m&&letak(g)===1&&g.id!==LEPAS)setTimeout(()=>S.pg==='kpx'&&S.kp===k.id&&letak(TG())===1&&dekat('tgt'),calm?0:1500)}}
+const xDari=e=>KP()?.x.find(x=>x.id===e.closest('.t')?.dataset.x);
+/* Menghapus dari penyimpanan dan mengembalikannya ke tempat semula */
+const buang=(l,f)=>{const a=appState[l].map((v,i)=>[v,i]).filter(([v])=>f(v));appState[l]=appState[l].filter(v=>!f(v));return ()=>{for(const[v,i]of a)if(!appState[l].some(x=>x.id===v.id))appState[l].splice(i,0,v)}};
+const hapusX=x=>{const u=x.hr?[buang('dailyTasks',t=>t===x.c)]:[buang('weeklyTasks',t=>t===x.c),buang('dailyTasks',d=>d.kpiTaskId===x.id)];ubah();return ()=>{u.forEach(f=>f());ubah()}};
+function klikX(b){const r=b.closest('.t'),x=r&&xDari(b);if(!x)return;if(b.classList.contains('q'))return centangX(x,!x.done,r);
+  if(b.classList.contains('hi')){const on=x.jd!==getTodayISO();jadwalX(x,on?getTodayISO():'');isiX();if(on){L?.aksi('senang','peace',2200,{you:1});omong('kata6',ucap('kpihari'));toast('Masuk ke task hari ini',()=>tirai($('av'),true),'Lihat')}return}
+  if(b.classList.contains('ed')){const i='x'+x.id;buka=buka===i?'':i;for(const e of $('kx').querySelectorAll('.t')){const o='x'+e.dataset.x===buka;e.classList.toggle('open',o);e.querySelector('.ed')?.setAttribute('aria-expanded',o)}return}
+  if(b.classList.contains('del')){const u=hapusX(x);buka='';isiX();toast('Task dihapus',()=>{u();if(S.pg==='kpx'&&KP())isiX()})}}
+$('kx').addEventListener('input',e=>{if(e.target.dataset.f==='prog')atur(e.target)});
+$('kx').addEventListener('change',e=>{const f=e.target.dataset.f,x=xDari(e.target),v=e.target.value;if(!x||!f)return;
+  if(f==='prog'){const n=Math.round(+v);if(n>=100!==x.done)return centangX(x,n>=100,e.target.closest('.t'));berdua(x,t=>t.progress=n<100?n:0)}
+  if(f==='t')berdua(x,t=>t.title=v.trim()||t.title);if(f==='desc')berdua(x,t=>t.desc=v.trim());if(f==='note')setTaskNote(x.d,v);if(f==='o')berdua(x,t=>assigneeFields(t,v));
+  if(f==='jd')jadwalX(x,v);else ubah();if(f==='o'||f==='jd')return isiX();S.kx=sidikK();const n=xDari(e.target);e.target.closest('.t').querySelector('.q>span:last-child').innerHTML=`${esc(n.t)}<small>${esc(ketX(n))}</small>`});
+/* ---------- formulir ---------- */
+const WRN=[['#7a55f0','Ungu'],['#ee6c1f','Oranye'],['#1f9e78','Hijau'],['#2f7fd6','Biru'],['#d6457c','Merah muda'],['#c79a10','Kuning'],['#0f9bb0','Toska'],['#8a5a3c','Cokelat']];
+/* Tiap isian: [nama, label, jenis, nilai, tambahan]. cek mengembalikan kalimat kesalahan, boleh menunggu */
+function formulir(judul,isian,simpanF,hapus,cek){const F=$('fm').firstElementChild,warna=v=>WRN.some(a=>a[0]===v)||!v?WRN:[[v,'Warna sekarang'],...WRN];F.innerHTML=`<h2 id="fj">${esc(judul)}</h2>${isian.map(([n,l,j,v,o])=>j==='html'?v:j==='warna'?`<fieldset><legend>${l}</legend>${warna(v).map(([c,t])=>`<label><input type="radio" name="${n}" value="${esc(c)}" aria-label="${t}"${c===v?' checked':''}><i style="background:${esc(c)}"></i></label>`).join('')}</fieldset>`:`<label>${l}${j==='panjang'?`<textarea class="in" name="${n}" rows="3" maxlength="2000">${esc(v)}</textarea>`:j==='pilih'?`<select class="in" name="${n}">${o.map(([a,t])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`:`<input class="in" name="${n}" type="${j==='uang'?'number':j}" value="${esc(v)}" ${j==='number'?'min="0" step="1" inputmode="numeric"':j==='uang'?'min="0" step="any" inputmode="decimal"':''} ${o||''} maxlength="${j==='url'?500:200}" autocomplete="off">`}</label>`).join('')}<p class="fe" role="alert"></p><div class="nb"><button class="go">Simpan</button><button type="button" class="tx" data-tutup>Batal</button>${hapus?'<button type="button" class="del">Hapus</button>':''}</div>`;
+  F.onsubmit=async e=>{e.preventDefault();for(const i of F.querySelectorAll('[required]'))if(!i.value.trim())return i.focus();const d=Object.fromEntries(new FormData(F)),e1=await cek?.(d);if(e1)return F.querySelector('.fe').textContent=e1;tutupD($('fm'),()=>simpanF(d))};const h=F.querySelector('.del');if(h)h.onclick=()=>tutupD($('fm'),hapus);$('fm').showModal()}
+const pilM=()=>[['','Semua market'],...getMarkets().map(m=>[m.id,m.name])],pilK=()=>KPI_CATEGORIES.map(c=>[c.id,c.label]),pilO=x=>{const l=assignableUsers().map(u=>[u.id,`${u.name}${u.id===aku()?' (kamu)':''}, ${roleShortLabel(u.role)}`]);if(x&&!l.some(a=>a[0]===x))l.unshift([x,nama(x)]);return l};
+/* selesai(pesan, urungkan) menggambar ulang halaman yang sedang dibuka */
+function usaiF(p,u){ubah();const g=()=>{if(S.pg==='target')isiT();else if(S.pg==='tgt'&&TG()){isiJalan();jejak();S.kx=sidikK()}else if(S.pg==='kpx'&&KP())isiX();else if(S.pg==='dash')isiD()};g();if(p)toast(p,u&&(()=>{u();ubah();g()}))}
+function formT(g){const t=g?.c;formulir(g?'Ubah target':'Target baru',[['t','Apa yang ingin dicapai?','text',t?.title||'','required placeholder="Contoh: Pemasukan Etsy $800"'],['j','Kategori','pilih',t?.category||'marketing',pilK()],['m','Market','pilih',t?.marketId||'',pilM()],['uang','Jumlah pemasukan dalam $ (boleh kosong)','uang',t?.kind==='income'&&t.amount||''],['b','Periode','month',t?.month||getTodayISO().slice(0,7),'required'],['desc','Deskripsi (boleh kosong)','panjang',t?.desc||'']],d=>{const a=Math.max(0,+d.uang||0),n={title:d.t.trim(),desc:d.desc.trim(),category:d.j,marketId:d.m,kind:a?'income':'task',month:d.b,amount:a};
+   if(t)Object.assign(t,n);else{n.id=uid('tg');appState.targets.push(n)}usaiF(S.pg==='dash'?t?'Target disimpan':'Target ditambahkan':'');if(!t&&S.pg==='target'){const e=$('kl').querySelector(`[data-tt="${CSS.escape(n.id)}"]`);e?.scrollIntoView({block:'nearest',inline:'nearest'});e?.focus({preventScroll:true})}},
+  t&&(()=>{const l=(appState.kpis||[]).filter(k=>k.targetId===t.id).map(k=>k.id),u=buang('targets',x=>x===t);appState.kpis.forEach(k=>{if(l.includes(k.id))k.targetId=''});if(S.pg==='tgt')ke('target');usaiF('Target dihapus. KPI-nya tetap ada',()=>{u();appState.kpis.forEach(k=>{if(l.includes(k.id))k.targetId=t.id})})}))}
+function formK(k,tg){const c=k?.c,g=targetById(c?c.targetId:tg);formulir(k?'Ubah KPI':'KPI baru',[['t','Apa usahanya?','text',c?.title||'','required placeholder="Contoh: 8 listing baru di Etsy"'],['g','Untuk target','pilih',g?.id||'',[['','Belum disambungkan'],...(appState.targets||[]).map(t=>[t.id,t.title])]],['o','PIC','pilih',c?.pic||aku(),pilO(c?.pic)],['due','Deadline','date',c?c.deadline||'':addDaysISO(getTodayISO(),7)],['j','Kategori','pilih',c?.category||g?.category||'produksi',pilK()],['m','Market','pilih',(c||g)?.marketId||'',pilM()],['desc','Deskripsi (boleh kosong)','panjang',c?.desc||'']],d=>{const n={v:2,title:d.t.trim(),desc:d.desc.trim(),targetId:d.g,category:d.j,marketId:d.m,pic:d.o,deadline:d.due};
+   if(c)Object.assign(c,n);else{n.id=uid('kpi');appState.kpis.push(n)}if(S.pg==='kpx'||S.pg==='tgt')S.tg=targetById(c?d.g:S.tg)?c?d.g:S.tg:LEPAS;usaiF(S.pg==='dash'?c?'KPI disimpan':'KPI ditambahkan':'');
+   if(!c&&S.pg==='tgt'){const e=$('jl').querySelector(`[data-kk="${CSS.escape(n.id)}"]`);e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true});if(!calm)e?.animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'}],{duration:500,easing:'cubic-bezier(.3,1.5,.5,1)'})}},
+  c&&(()=>{const T=[...appState.weeklyTasks,...appState.dailyTasks].filter(t=>t.kpiId===c.id).map(t=>t.id),pasang=v=>{for(const t of[...appState.weeklyTasks,...appState.dailyTasks])if(T.includes(t.id))t.kpiId=v},u=buang('kpis',x=>x===c);pasang('');if(S.pg==='kpx')ke(TG()?'tgt':'target');usaiF('KPI dihapus. Task-nya tetap ada',()=>{u();pasang(c.id)})}));
+  const F=$('fm').firstElementChild;F.elements.g.onchange=e=>{const t=targetById(e.target.value);if(t){F.elements.j.value=t.category||'produksi';F.elements.m.value=t.marketId||''}}}
+const AKSI={tbaru:()=>formT(),tubah:()=>formT(TG()),kbaru:()=>formK(null,S.tg),kubah:()=>formK(KP()),naik:b=>S.pg==='tgt'?S.dt==='dash'?bukaDash():jelajah('target'):S.dk==='dash'?bukaDash():S.dk==='task'?tirai(b,true):dekat('tgt'),raya:()=>rayakan(),
+  bukak:b=>{const t=cariT(b.closest('.t').dataset.id)?.t,k=t&&kpiById(t.kpiId);if(!k)return;S.tg=targetById(k.targetId)?k.targetId:LEPAS;S.kp=k.id;S.dk='task';S.dt='';punggung('kpx',k.title)}};
+const sapaK=(l=targetL().flatMap(g=>g.k),n='kpi')=>{const k=l.filter(k=>!beresK(k)).sort((a,b)=>a.due-b.due)[0];return !k||k.due>3||k.due===0?ucap(n):ucap(k.due<0?'kpilewat':'kpimepet',{k:k.t,d:k.due})};
+/* ---------- perpindahan halaman target dan KPI ---------- */
+/* KPI: punggung gunung muncul berlapis dari bawah, lalu turun lagi dan pemandangannya terbuka */
+const RABUNG=['0 26%,14% 10%,24% 17%,42% 2%,56% 15%,70% 6%,84% 19%,100% 8%','0 12%,12% 21%,30% 5%,44% 18%,58% 8%,74% 22%,88% 7%,100% 18%','0 20%,18% 7%,32% 20%,50% 9%,66% 21%,80% 9%,100% 22%','0 14%,16% 22%,34% 10%,52% 22%,68% 12%,86% 22%,100% 13%'];
+[...$('tumbuh').querySelectorAll('i')].forEach((e,i)=>{e.style.cssText=`--c:${[46,30,15,0][i]}%;clip-path:polygon(${RABUNG[i]},100% 100%,0 100%)`});
+function punggung(p='target',n='KPI'){const t=$('tumbuh'),k=[...t.querySelectorAll('i')],h=t.querySelector('p');h.textContent=n;h.style.fontSize=n.length>12?'clamp(30px,6vw,84px)':'';
+  return tutup(p,t,async()=>{h.animate([{opacity:0,transform:'translateY(.6em)'},{opacity:1,transform:'none'}],{duration:520,delay:430,easing:EZ,fill:'both'});
+    await Promise.all(k.map((e,i)=>e.animate([{transform:'translateY(101%)'},{transform:'none'}],{duration:760,delay:i*95,easing:'cubic-bezier(.3,.9,.3,1)',fill:'both'}).finished));ganti(p);await tidur(300);
+    h.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-.5em)'}],{duration:260,easing:'ease-in',fill:'forwards'});
+    if(p==='target')tumbuhG();else naik($(p).querySelector('.l'),260);
+    await Promise.all(k.map((e,i)=>e.animate([{transform:'none'},{transform:'translateY(101%)'}],{duration:780,delay:80+(3-i)*100,easing:'cubic-bezier(.6,0,.3,1)',fill:'both'}).finished))})}
+/* Kartu naik satu per satu; kartu yang gunungnya sedang pulang cukup memudar masuk di tempatnya */
+const tumbuhG=(kecuali,d=240)=>[...$('kl').querySelectorAll('.tk')].forEach((e,i)=>e.animate([{opacity:0,transform:e===kecuali?'none':'translateY(54px) scale(.96)'},{opacity:1,transform:'none'}],{duration:680,delay:d+i*70,easing:EZ,fill:'backwards'}));
+/* Semua target <-> satu target: tanpa penutup layar. Gunung yang dipilih berjalan ke tempat barunya, papan dan Luxia ikut bergeser */
+const kotakG=e=>{const r=e.getBoundingClientRect(),k=Math.min(r.width/320,r.height/280);return {x:r.x+(r.width-320*k)/2,y:r.bottom-280*k,k}};
+/* Halaman lama dibekukan pada ukurannya, memudar di atas halaman baru, lalu dilepas */
+function alih(p,keluar,ms=300){const a=S.pg,A=$(a),B=$(p),c=getComputedStyle(document.documentElement),V=['H','lx','kaki','ky'];for(const v of V)A.style.setProperty('--'+v,c.getPropertyValue('--'+v));S.lalu=a;ke(p,'geser');A.hidden=false;A.classList.add('out');A.inert=true;
+  const s=[...keluar(A),A.animate([{opacity:1},{opacity:0}],{duration:ms,easing:'ease',fill:'both'})];return Promise.all(s.map(x=>x.finished)).catch(()=>{}).then(()=>{A.hidden=S.pg!==a;A.classList.remove('out');A.inert=false;s.forEach(x=>x.cancel());for(const v of V)A.style.removeProperty('--'+v);delete S.lalu;return B})}
+async function bersama(f){nutup=true;const M=C.querySelector('main');M.inert=true;menu(false);lon(false);try{await f()}finally{M.inert=false;nutup=false;const h=$(S.pg).querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true})}}
+const susul=(l,d=180,y=34)=>l.filter(Boolean).forEach((e,i)=>e.animate([{opacity:0,transform:`translateY(${y}px)`},{opacity:1,transform:'none'}],{duration:620,delay:d+i*60,easing:EZ,fill:'backwards'}));
+const TANAH='translateY(106%)',bangkit=(e,d,ms=820)=>e.animate([{transform:TANAH+' scale(1,1)',easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'translateY(0) scale(.95,1.09)',offset:.58,easing:'ease-in-out'},{transform:'scale(1.03,.96)',offset:.8,easing:'ease-in-out'},{transform:'none'}],{duration:ms,delay:d,fill:'backwards'}),
+ munculP=(e,d)=>e.animate([{opacity:0,scale:.4},{opacity:1,scale:1}],{duration:420,delay:d,easing:'cubic-bezier(.3,1.6,.5,1)',fill:'backwards'});
+function jelajah(p,b){if(nutup)return;if(calm)return ke(p);if(p==='tgt')return selam(b);return bersama(async()=>{const A=$('tgt'),e0=$('g5').querySelector('.gg');
+    // pulang: gunung masuk ke tanah, lalu muncul dari dasar kartunya
+    $('g5').querySelector('.pl').animate([{opacity:1,scale:1},{opacity:0,scale:.5}],{duration:180,fill:'forwards'});$('jl').animate([{transform:'none'},{transform:'translateY(60px)'}],{duration:420,easing:'ease-in',fill:'forwards'});
+    const s=e0.animate([{transform:'none',easing:'ease-out'},{transform:'scale(.97,1.05)',offset:.25,easing:'cubic-bezier(.6,0,.9,.5)'},{transform:TANAH}],{duration:460,fill:'forwards'});await tidur(330);
+    const usai=alih(p,()=>[],170),k=$('kl').querySelector(`[data-tt="${CSS.escape(S.tg)}"]`);k.scrollIntoView({block:'nearest',inline:'nearest'});bangkit(k.querySelector('.gg'),240);munculP(k.querySelector('.pl'),760);if(k.querySelector('.mdl'))munculP(k.querySelector('.mdl'),900);
+    tumbuhG(k,160);susul([$('target').querySelector('h1'),$('target').querySelector('.kt')],230,-20);await usai;s.cancel();await tidur(420)})}
+/* Gunung di kartu membesar memenuhi layar, tenggelam ke bawah tanah, lalu muncul lagi di tempatnya di samping jalan */
+function selam(b){const t=$('angkasa'),e0=b.querySelector('.gg'),r0=kotakG(e0),a=bingkaiC(b.querySelector('.gp')),W=innerWidth,V=innerHeight,k=Math.min(V*1.2/280,W*2.3/320),x=(W-320*k)/2,y=Math.max(V*.06,V-280*k+4),C=e0.cloneNode(true);t.querySelector('.gg')?.remove();
+  C.style.cssText=`left:${x}px;top:${y}px;width:${320*k}px;height:${280*k}px`;t.append(C);e0.style.visibility='hidden';
+  return tutup('tgt',t,async()=>{t.firstElementChild.animate([{clipPath:a},{clipPath:'inset(0 round 0px)'}],{duration:640,easing:LY,fill:'both'});
+    await C.animate([{transform:`translate(${r0.x-x}px,${r0.y-y}px) scale(${r0.k/k})`},{transform:'none'}],{duration:700,easing:'cubic-bezier(.55,0,.15,1)',fill:'both'}).finished;
+    ganti('tgt');e0.style.visibility='';const g=$('g5').querySelector('.gg'),pl=$('g5').querySelector('.pl');g.style.visibility=pl.style.visibility='hidden';await tidur(60);
+    C.style.transformOrigin='50% 100%';C.animate([{transform:'none',easing:'ease-out'},{transform:'scale(.98,1.04)',offset:.26,easing:'cubic-bezier(.65,0,.9,.55)'},{transform:`translateY(${V*1.06}px)`}],{duration:760,fill:'both'});await tidur(520);
+    g.style.visibility=pl.style.visibility='';jejak(true);keGiliran(true);bangkit(g,230);munculP(pl,900);susul([...$('tgt').querySelector('.l').children],120);
+    await t.animate([{opacity:1},{opacity:0}],{duration:420,delay:40,easing:'ease',fill:'both'}).finished})}
+/* Satu target <-> satu KPI: gunungnya diam, pandangan mendekat ke posnya dan nama KPI terbang ke judul */
+const sebaris=e=>{const g=document.createRange();g.selectNodeContents(e);return new Set([...g.getClientRects()].map(r=>Math.round(r.top))).size===1};
+function dekat(p){if(nutup)return;if(calm)return ke(p);return bersama(async()=>{const maju=p==='kpx',kartu=()=>$('jl').querySelector(`[data-kk="${CSS.escape(S.kp)}"]`),pusat=()=>{const n=kartu().querySelector('.nd'),e=kartu();return `${e.offsetLeft+n.offsetLeft+n.offsetWidth/2}px ${e.offsetTop+n.offsetTop+n.offsetHeight/2}px`},H=$('kpx').querySelector('h1'),J=()=>$('jl');
+    const a0=maju?kartu().querySelector('.kr2>b'):H,satu=sebaris(a0);NM.textContent=KP().t;const dari=namaDi(a0);if(maju)JG={g:S.tg,t:$('pt').scrollTop};if(maju)J().style.transformOrigin=pusat();
+    const usai=alih(p,A=>{a0.style.visibility='hidden';return maju?[J().animate([{transform:'none'},{transform:'scale(1.5)'}],{duration:340,easing:'cubic-bezier(.4,0,.8,.6)',fill:'both'})]:[$('kx').animate([{transform:'none'},{transform:'translateY(40px)'}],{duration:300,easing:'ease-in',fill:'both'})]},150);
+    if(!maju){jejak();if(JG&&JG.g===S.tg)$('pt').scrollTop=JG.t;else keGiliran();const e=kartu();if(e.offsetTop<$('pt').scrollTop||e.offsetTop+e.offsetHeight>$('pt').scrollTop+$('pt').clientHeight)$('pt').scrollTop=e.offsetTop-$('pt').clientHeight*.4;J().style.transformOrigin=pusat();J().animate([{transform:'scale(1.5)',opacity:0},{transform:'none',opacity:1}],{duration:620,delay:150,easing:EZ,fill:'backwards'})}
+    const a1=maju?H:kartu().querySelector('.kr2>b'),L=$(p).querySelector('.l'),terbangkan=satu&&sebaris(a1);
+    susul([...L.children].filter(e=>e!==a1&&!e.contains(a1)),maju?300:190,maju?44:-18);
+    if(terbangkan){a1.style.visibility='hidden';NM.style.visibility='visible';await terbang(dari,namaDi(a1),{duration:640,easing:'cubic-bezier(.5,0,.15,1)'})}else if(maju)susul([a1],120);
+    a1.style.visibility='';NM.style.visibility='';NM.getAnimations().forEach(a=>a.cancel());await usai;a0.style.visibility=''})}
+
+
+function isiD(){}function bukaDash(){}
 /* ---------- ketukan ---------- */
 function puji(e,ok){omong('kata',ucap(ok?'centang':'batal'));if(ok){L?.aksi('senang',pick(['peace','hati']),2400);L?.lihat(e,1000)}}
 const PEMBERI={boleh:t=>canEditItem(t)};
@@ -504,11 +741,9 @@ function hapus(t){const wk=t.kpiTaskId&&appState.weeklyTasks.find(x=>x.id===t.kp
   if(wk&&canEditItem(wk)){wk.scheduledDate='';wk.promoted=false}removeDailyTask(t);buka='';daftar();
   toast(wk?'Dikeluarkan dari hari ini':'Task dihapus',()=>{if(wk&&f){wk.scheduledDate=f.s;wk.promoted=f.p}const a=appState.dailyTasks.find(x=>x.id===t.id);if(a){delete a.removed;a.done=d}else appState.dailyTasks.splice(i,0,t);ubah();if(S.pg==='task')daftar()})}
 function pindahT(t,o){const dulu=t.assignee;if(dulu===o)return;const wk=t.kpiTaskId&&appState.weeklyTasks.find(x=>x.id===t.kpiTaskId),geserO=x=>{assigneeFields(t,x);if(wk&&canEditItem(wk))assigneeFields(wk,x);ubah();buka='';if(S.pg==='task')daftar()};geserO(o);toast(`Dipindah ke ${nama(o)}`,()=>geserO(dulu))}
-let diamT=false;
 function mulaiKerja(b){const baru=baruP(),tunda=kemarin().filter(t=>!S.pilih.includes('k'+t.id)),besok=addDaysISO(getTodayISO(),1);
   for(const t of tunda)t.date=besok;
-  for(const p of S.pilih)if(p[0]==='p'){const x=appState.weeklyTasks.find(x=>x.id===p.slice(1));if(x){x.scheduledDate=getTodayISO();x.promoted=false}}
-  diamT=true;try{promoteScheduledTasks()}finally{diamT=false}
+  for(const p of S.pilih)if(p[0]==='p'){const x=appState.weeklyTasks.find(x=>x.id===p.slice(1));if(x)hariIniX(x)}
   for(const t of S.buat)taskBaru(t,aku());S.pilih=[];S.buat=[];ubah();
   if(tunda.length)toast(`${tunda.length} task ditunda ke besok`,()=>{for(const t of tunda)t.date=getTodayISO();ubah();if(S.pg==='task')daftar()});return tirai(b,!baru)}
 C.querySelector('main').onclick=e=>{if(nutup)return;
@@ -517,6 +752,10 @@ C.querySelector('main').onclick=e=>{if(nutup)return;
   if(d.ke)return pergi(d.ke,b);
   if(d.pj)return d.pj==='baru'?projectBaru():d.pj==='atur'?lama('workflow',WF.openCfg):(finishSemua=true,semua());
   if(b.id==='balik')return lipat();
+  if(d.a)return AKSI[d.a](b);
+  if(d.tt){S.tg=d.tt;S.dt='';return jelajah('tgt',b)}
+  if(d.kk){S.kp=d.kk;S.dk='tgt';return dekat('kpx')}
+  if(S.pg==='kpx')return klikX(b);
   if(S.pg==='proyek')return klikP(b);
   if(d.o&&S.pg==='semua')return bukaKartu(d.o,b);
   if(d.o&&S.pg==='task')return innerWidth<900?cerita(d.o):bukaKartu(d.o,b);
@@ -529,7 +768,7 @@ C.querySelector('main').onclick=e=>{if(nutup)return;
   if(b.classList.contains('q'))return selesai(t,!t.done,b);
   if(b.classList.contains('ed')){buka=buka===t.id?'':t.id;for(const x of $('task').querySelectorAll('.t')){const o=x.dataset.id===buka;x.classList.toggle('open',o);x.querySelector('.ed').setAttribute('aria-expanded',o)}return}
   if(b.classList.contains('del'))return hapus(t)};
-const pergi=(p,b)=>p==='semua'?kolom():p==='task'&&['rencana','semua','proyek'].includes(S.pg)?tirai(b,true):ke(p);
+const pergi=(p,b)=>p===S.pg?menu(false):p==='semua'?kolom():p==='target'?punggung():p==='task'&&['rencana','semua','proyek','target','tgt','kpx','dash'].includes(S.pg)?tirai(b,true):ke(p);
 $('task').addEventListener('input',e=>{if(e.target.dataset.f==='prog')atur(e.target)});
 $('task').addEventListener('change',e=>{const r=e.target.closest('.t'),f=e.target.dataset.f,t=r&&cariT(r.dataset.id)?.t;if(!t||!canEditItem(t))return;const v=e.target.value;
   if(f==='o')return v&&pindahT(t,v);
@@ -539,11 +778,12 @@ $('task').addEventListener('change',e=>{const r=e.target.closest('.t'),f=e.targe
   if(f==='note')setTaskNote(t,v);
   if(f==='kt')t.kpiId=v;
   ubah();isiBaris(t)});
-$('cari').oninput=semua;
+$('cari').oninput=semua;$('kf').onchange=e=>{S.ft=e.target.value;isiT()};
 C.querySelector('main').onsubmit=e=>{e.preventDefault();if(e.target.id==='kmf')return kirimKom();
   if(e.target.id==='fu'){const c=kartuC(S.p),t=$('up').value.trim(),dulu=mendesak();if(!t||!bolehP(c))return;$('up').value='';WF.touch(c,t);segarP();return kabar('update',dulu)}
   const f=e.target.querySelector('input'),t=f.value.trim();if(!t)return;f.value='';
   if(f.dataset.beri){taskBaru(t,f.dataset.beri);ubah();daftar();omong('kata',ucap('timberi',{o:nama(f.dataset.beri)}));L?.aksi('senang','duduk',1500);return f.focus({preventScroll:true})}
+  if(f.id==='xb'){const k=KP(),o=assignableUsers().some(u=>u.id===k.o)?k.o:aku();appState.weeklyTasks.push(assigneeFields({id:uid('wk'),title:t,desc:'',kpiId:k.id,scheduledDate:'',done:false},o));ubah();isiX();L?.aksi('senang','duduk',1500);return f.focus({preventScroll:true})}
   if(f.id==='baru'){S.buat.push(t);rencana()}else{taskBaru(t,aku());ubah();daftar();omong('kata',ucap('catat'))}L?.aksi('senang','duduk',1500);L?.lihat(f,1000);f.focus({preventScroll:true})};
 
 /* ---------- laporan: teksnya dibuat buildTaskReport, sama persis dengan aplikasi sebelumnya ---------- */
@@ -636,7 +876,7 @@ $('toast').lastElementChild.onclick=()=>{$('toast').classList.remove('on');undo?
 const menu=on=>{if(on)lon(false);$('menu').classList.toggle('off',!on);$('menu').inert=!on;$('av').setAttribute('aria-expanded',on)};
 $('av').onclick=()=>menu($('menu').classList.contains('off'));addEventListener('pointerdown',e=>{if(aktif()&&!e.target.closest?.('#menu,#av'))menu(false)});addEventListener('keydown',e=>{if(aktif()&&e.key==='Escape'&&!$('menu').inert){menu(false);$('av').focus()}});
 for(const b of $('menu').querySelectorAll('[data-lama]'))b.onclick=()=>lama(b.dataset.lama);
-$('kp').onclick=()=>S.pg==='semua'?menu(false):kolom();
+$('kp').onclick=()=>pergi('semua');$('kt').onclick=()=>pergi('target');
 $('stt').onclick=()=>refreshNow();$('ulang').onclick=()=>ke('sambut');$('keluar').onclick=()=>{menu(false);logout()};
 document.addEventListener('click',e=>{if(aktif()&&S.pg==='sambut'&&masuk&&!nutup&&!e.target.closest('button,dialog,#login'))ke('ingat')});
 
@@ -706,7 +946,7 @@ document.getElementById('ke-cozy').onclick=kembali;
 /* Data dari anggota lain masuk lewat sini tanpa mengganggu yang sedang diketik */
 function segarkan(){if(!masuk||!aktif()||!currentUser)return;lonceng();NAMA=currentUser.name;
   if(S.pg==='task'){urgent();if(timL!==kunciTim()&&!$('tim').contains(document.activeElement))isiTim();daftar();for(const o of TAMPIL())TL(o).forEach(isiBaris)}
-  if((S.pg==='semua'||S.pg==='proyek')&&!nutup)segarP();
+  if((S.pg==='semua'||S.pg==='proyek')&&!nutup)segarP();if(['target','tgt','kpx'].includes(S.pg))segarT();
   if(S.pg==='rencana')rencana();if(S.pg==='ingat'&&$('awan').dataset.k!==URG().map(o=>o.id).join())awan()}
 {const a={enterApp,logout,renderAll,showToast,showReminder,setSyncStatus,closeBrief,openCardModal};
 window.closeBrief=function(){a.closeBrief();if(S.kanvas&&!aktif())kembali()};
@@ -715,7 +955,7 @@ window.openCardModal=function(c,t){return aktif()&&c&&masuk?bukaKartu(c.id):a.op
 window.enterApp=function(){a.enterApp();if(loginCozy)return;const sama=siap();gaya(true);$('login').classList.add('off');app(true);ke(sama?'task':'sambut',true);if(!sama)dariBawah(200);grow()};
 window.logout=function(){a.logout();if(currentUser)return;masuk=false;gaya(true);app(false);for(const d of C.querySelectorAll('dialog[open]'))d.close();$('login').classList.remove('off');if(!calm)$('login').animate([{opacity:0},{opacity:1}],{duration:350});S.pg='sambut';$('polos').classList.remove('on');for(const x of PG)$(x).hidden=x!=='sambut';tandai()};
 window.renderAll=function(){a.renderAll();segarkan()};
-window.showToast=function(m,ms){if(!aktif())return a.showToast(m,ms);if(!diamT)toast(String(m).replace(/\s*(?:[\p{Extended_Pictographic}\u2190-\u21ff]\ufe0f?)+\s*$/u,''))};
+window.showToast=function(m,ms){if(!aktif())return a.showToast(m,ms);toast(String(m).replace(/\s*(?:[\p{Extended_Pictographic}\u2190-\u21ff]\ufe0f?)+\s*$/u,''))};
 window.showReminder=function(r){a.showReminder(r);if(!aktif()||!masuk)return;hideReminder();const t=ucap(r.greeting==='siang'?'istirahat':'pulang');toast(t,()=>{if(aktif()&&S.pg!=='lama')laporan()},'Buka laporan');if(S.pg==='task')omong('kata',t);L?.aksi('senang','hai',3200,{you:1})};
 window.setSyncStatus=function(t,k){a.setSyncStatus(t,k);$('stt').firstChild.textContent=String(t).replace(/^[^\p{L}]+/u,'');$('stt').classList.toggle('x',k==='error')}}
 
@@ -723,9 +963,9 @@ window.setSyncStatus=function(t,k){a.setSyncStatus(t,k);$('stt').firstChild.text
 let riwayat=()=>{};
 {let dalam=history.state?.d|0,tunggu=false,mau=0,tm;
 const bukaan=()=>[...document.querySelectorAll('.modal-backdrop:not(.hidden),.w2-ov,.fv-ov')].filter(e=>e.getClientRects().length);
-const lapis=()=>!masuk?0:S.pg==='lama'?(S.kanvas?S.dari==='semua'?3:2:1):({sambut:1,ingat:2,rencana:URG().length?3:2,semua:1,proyek:S.dari==='semua'?2:1,usai:1}[S.pg]||0)+!!C.querySelector('dialog[open]')+!$('menu').inert+!$('ln').inert+!!PLH+!!(S.pg==='proyek'&&S.si);
+const lapis=()=>!masuk?0:S.pg==='lama'?(S.kanvas?S.dari==='semua'?3:2:1):({sambut:1,ingat:2,rencana:URG().length?3:2,semua:1,proyek:S.dari==='semua'?2:1,target:1,tgt:2,kpx:S.dk==='task'?1:S.dk==='dash'?2:3,dash:1,usai:1}[S.pg]||0)+!$('juara').hidden+!!C.querySelector('dialog[open]')+!$('menu').inert+!$('ln').inert+!!PLH+!!(S.pg==='proyek'&&S.si);
 const mundur=()=>{if(S.pg==='lama'){if(document.getElementById('cv-overlay')&&S.kanvas)return window.closeBrief();const n=bukaan().length;if(n){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(bukaan().length<n)return}return kembali()}
-  if(PLH)return tutupPil(true);const d=C.querySelector('dialog[open]');if(d)return d.dispatchEvent(new Event('cancel',{cancelable:true}));if(!$('menu').inert)return menu(false);if(!$('ln').inert)return lon(false);if(S.pg==='proyek')return S.si?sisi(''):lipat();if(S.pg==='semua')return tirai($('semua').querySelector('.kb'),true);
+  if(PLH)return tutupPil(true);const d=C.querySelector('dialog[open]');if(d)return d.dispatchEvent(new Event('cancel',{cancelable:true}));if(!$('menu').inert)return menu(false);if(!$('ln').inert)return lon(false);if(S.pg==='proyek')return S.si?sisi(''):lipat();if(!$('juara').hidden)return $('juara').querySelector('.go')?.click();if(S.pg==='tgt'||S.pg==='kpx')return AKSI.naik($('av'));if(S.pg==='target')return tirai($('av'),true);if(S.pg==='semua')return tirai($('semua').querySelector('.kb'),true);
   if(S.pg==='sambut')return ke('task');if(S.pg==='ingat')return ke('sambut');if(S.pg==='rencana')return ke(URG().length?'ingat':'sambut');ke('task')};
 const nanti=(d=60)=>{clearTimeout(tm);tm=setTimeout(selaras,d)};
 function selaras(){if(tunggu)return;if(nutup)return nanti(120);const n=lapis();if(dalam>=n)mau=0;else if(mau){mau--;mundur();return nanti(300)}

@@ -62,7 +62,7 @@ for name in re.findall(r'<script src="([\w.-]+)\?', html):
   window.fetch = (u, o) => (/^https:\/\/script\.google\.com\//.test(String((u && u.url) || u)) && String((u && u.url) || u).split('?')[0] !== getSheetsUrl()
     ? Promise.reject(new Error('Penyimpanan file dimatikan di versi beta, supaya Drive tim tidak tersentuh.')) : fetchAsli(u, o));
   // Belum ada database beta: isi data contoh sekali, lalu masuk lewat halaman login
-  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-2';
+  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-3';
   const hari = (n) => { const d = new Date(Date.now() - 6 * 36e5); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
   const lalu = (n) => Date.now() - n * 864e5;
   function contoh() {
@@ -73,15 +73,21 @@ for name in re.findall(r'<script src="([\w.-]+)\?', html):
     const task = (id, title, assignee, date, more) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, date, kpiId: '', done: false, isRoutine: false, ...more });
     const langkah = (id, title, assignee, kpiId, done) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, kpiId, scheduledDate: '', done, ...(done ? { doneAt: hari(-1) } : {}) });
     return {
-      targets: [{ id: 'cth_t1', title: 'Pemasukan Etsy $800', category: 'finansial', marketId: 'etsy', kind: 'income', amount: 800, month: hari(0).slice(0, 7), desc: '' }],
+      targets: [{ id: 'cth_t1', title: 'Pemasukan Etsy $800', category: 'finansial', marketId: 'etsy', kind: 'income', amount: 800, month: hari(0).slice(0, 7), desc: '' },
+        { id: 'cth_t2', title: 'Semua project selesai tepat waktu', category: 'produksi', marketId: '', kind: 'task', amount: 0, month: hari(0).slice(0, 7), desc: '' },
+        { id: 'cth_t3', title: '5 order baru di VGen', category: 'marketing', marketId: 'vgen', kind: 'task', amount: 0, month: hari(0).slice(0, 7), desc: 'Selesaikan semua task-nya untuk mencoba perayaan puncak.' }],
       kpis: [
         { v: 2, id: 'cth_k1', title: '8 listing baru di Etsy', desc: '', targetId: 'cth_t1', category: 'finansial', marketId: 'etsy', pic: 'admin', deadline: hari(5) },
-        { v: 2, id: 'cth_k2', title: 'Lineart selesai 3 hari sebelum deadline', desc: '', targetId: '', category: 'produksi', marketId: '', pic: 'ilustrator', deadline: hari(8) },
-        { v: 2, id: 'cth_k3', title: 'Cek progres tim tiap minggu', desc: '', targetId: '', category: 'produksi', marketId: '', pic: 'koordinator', deadline: hari(10) },
+        { v: 2, id: 'cth_k2', title: 'Lineart selesai 3 hari sebelum deadline', desc: '', targetId: 'cth_t2', category: 'produksi', marketId: '', pic: 'ilustrator', deadline: hari(8) },
+        { v: 2, id: 'cth_k3', title: 'Cek progres tim tiap minggu', desc: '', targetId: 'cth_t2', category: 'produksi', marketId: '', pic: 'koordinator', deadline: hari(10) },
+        { v: 2, id: 'cth_k4', title: 'Portfolio VGen diperbarui', desc: '', targetId: 'cth_t3', category: 'marketing', marketId: 'vgen', pic: 'admin', deadline: hari(2) },
+        { v: 2, id: 'cth_k5', title: 'Promosi 3 kali di media sosial', desc: '', targetId: 'cth_t3', category: 'marketing', marketId: 'vgen', pic: 'koordinator', deadline: hari(6) },
       ],
       weeklyTasks: [
         langkah('w1', 'Buat 2 listing baru', 'admin', 'cth_k1', false), langkah('w2', 'Riset kata kunci listing', 'admin', 'cth_k1', true),
         langkah('w3', 'Lineart Mika', 'ilustrator', 'cth_k2', false), langkah('w4', 'Rapikan jadwal produksi', 'koordinator', 'cth_k3', false),
+        langkah('w5', 'Pilih 10 karya terbaik', 'admin', 'cth_k4', true), langkah('w6', 'Ganti gambar depan halaman VGen', 'admin', 'cth_k4', true),
+        langkah('w7', 'Tulis teks promosi', 'koordinator', 'cth_k5', true), langkah('w8', 'Unggah promosi pertama', 'koordinator', 'cth_k5', false),
       ],
       dailyTasks: [
         task('d1', 'Review sketsa emote', 'koordinator', hari(-1), { progress: 50 }), task('d2', 'Update harga paket di Etsy', 'admin', hari(-1)),
@@ -108,6 +114,7 @@ for name in re.findall(r'<script src="([\w.-]+)\?', html):
   }
   const tambah = (state) => {
     Object.entries(contoh()).forEach(([k, l]) => { const a = (state[k] = state[k] || []); l.forEach((x) => { if (!a.some((y) => y.id === x.id)) a.push(x); }); });
+    state.kpis.forEach((k) => { if (/^cth_k[23]$/.test(k.id) && !k.targetId) k.targetId = 'cth_t2'; });
     return state;
   };
   if (!betaStorage.getItem(DB) && !/[?&]db=/.test(location.search)) {
