@@ -1,17 +1,17 @@
 # Graph Report - studio-task-hub  (2027-01-02)
 
 ## Corpus Check
-- 20 files · ~111,403 words
+- 21 files · ~113,578 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 3, .gs 2, .bat 1)
 
 ## Summary
-- 906 nodes · 2963 edges · 40 communities (31 shown, 9 thin omitted)
+- 925 nodes · 2993 edges · 41 communities (33 shown, 8 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 108 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6a7dd50d`
+- Built from commit: `6d170016`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,45 +20,46 @@
 - workflow2.js
 - cozy.js
 - renderWeeklyTasks
-- init
+- runSync
 - getMarkets
-- escapeHTML
+- renderDailyPokerStyle
 - segarP
 - bulk.test.js
 - app.js
-- URG
+- segarkan
 - usaiF
 - omong
-- taskStatus
+- init
 - wfWireComments
 - renderWorkflow
 - RemixRig
 - ke
-- isiJ
-- openUploadForm
+- klikJ
+- wfDrawFiles
 - bulk.js
 - luxia-web.js
 - copyReport
 - build_beta.py
-- wfLinkSearch
+- escapeHTML
 - i18n.js
 - draw
 - applyChangeLocal
 - saveChannels
-- jadwalCocok
+- gunung.test.js
 - compressForInline
 - reportNotes
-- segarkan
+- drawBellPanel
 - libur.test.js
 - sw.js
 - server.test.js
 - notes.test.js
 - libur.js
 - applyTheme
+- renderReminderSettings
 
 ## God Nodes (most connected - your core abstractions)
 1. `init()` - 94 edges
-2. `syncToCloudIfConfigured()` - 44 edges
+2. `syncToCloudIfConfigured()` - 45 edges
 3. `escapeHTML()` - 44 edges
 4. `cvRender()` - 40 edges
 5. `cvSave()` - 33 edges
@@ -66,7 +67,7 @@
 7. `usaiF()` - 31 edges
 8. `renderRoutinesAndSettings()` - 30 edges
 9. `cvPush()` - 30 edges
-10. `renderWeeklyTasks()` - 28 edges
+10. `getMarkets()` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `targetL()` --indirect_call--> `targetVisible()`  [INFERRED]
@@ -81,7 +82,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (40 total, 9 thin omitted)
+## Communities (41 total, 8 thin omitted)
 
 ### Community 0 - "brief.js"
 Cohesion: 0.07
@@ -93,71 +94,71 @@ Nodes (59): addCard(), alurOf(), bereskan(), briefChanged(), cardAct(), cardHTML
 
 ### Community 2 - "cozy.js"
 Cohesion: 0.05
-Nodes (48): alurs(), anggota(), bacaW(), bagianD(), bukaBaris(), bukaKanvas(), bukaPil(), bukaTgl() (+40 more)
+Nodes (46): alurs(), anggota(), bacaW(), bagianD(), bukaBaris(), bukaKanvas(), bukaPil(), bukaTgl() (+38 more)
 
 ### Community 3 - "renderWeeklyTasks"
-Cohesion: 0.09
-Nodes (58): addDaysISO(), assigneeFields(), belongsTo(), calKpiDeadlines(), calTasksFor(), canEditItem(), canManageKpiTasks(), canViewItem() (+50 more)
+Cohesion: 0.14
+Nodes (32): calKpiDeadlines(), canEditItem(), canManageKpiTasks(), carriedFromIds(), categoryOptions(), catInfo(), fmtDeadline(), isKoordinator() (+24 more)
 
-### Community 4 - "init"
-Cohesion: 0.10
-Nodes (57): addMember(), addPasswordLog(), callSheets(), changeMyPassword(), checkReminders(), closeDrawer(), confirmInline(), createDefaultState() (+49 more)
+### Community 4 - "runSync"
+Cohesion: 0.11
+Nodes (38): autoGrow(), callSheets(), changeMyPassword(), createDefaultState(), createEmptyState(), createFirstKoordinator(), defaultSheetsUrl(), describeLastSync() (+30 more)
 
 ### Community 5 - "getMarkets"
 Cohesion: 0.08
-Nodes (49): allowedGreetings(), assignableUsers(), autoGrow(), baseVars(), buildDiscordReportText(), buildMarketBlock(), buildMarketReport(), buildOrderReport() (+41 more)
+Nodes (48): allowedGreetings(), baseVars(), buildDiscordReportText(), buildMarketBlock(), buildMarketReport(), buildOrderReport(), buildTaskReport(), buildTimelineReport() (+40 more)
 
-### Community 6 - "escapeHTML"
-Cohesion: 0.13
-Nodes (41): applyVisibleOrder(), byOrder(), categoryOptions(), daysBetweenISO(), escapeHTML(), isCarried(), markDailyDone(), marketOptions() (+33 more)
+### Community 6 - "renderDailyPokerStyle"
+Cohesion: 0.15
+Nodes (24): applyVisibleOrder(), bacaJadwal(), belongsTo(), byOrder(), daysBetweenISO(), isCarried(), jadwalCocok(), markDailyDone() (+16 more)
 
 ### Community 7 - "segarP"
 Cohesion: 0.10
-Nodes (36): beresRv(), bukaRv(), cekDrive(), dariE(), formE(), formP(), gambarOrg(), gambarP() (+28 more)
+Nodes (40): beresRv(), bukaRv(), cekDrive(), dariE(), formE(), formP(), gambarOrg(), gambarP() (+32 more)
 
 ### Community 8 - "bulk.test.js"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (19): apply(), assert, before, cocok(), copies(), ctx, day(), errs() (+11 more)
 
 ### Community 9 - "app.js"
-Cohesion: 0.04
-Nodes (39): DEFAULT_ORDER_SERVICES, DEFAULT_REPORT_TEMPLATES, diffEntries(), enhancePasswordInputs(), FLOW_KEYS, GREETINGS, GREETINGS_BY_ROLE, hideReminder() (+31 more)
+Cohesion: 0.05
+Nodes (35): AUTO_GUNUNG, DEFAULT_ORDER_SERVICES, DEFAULT_REPORT_TEMPLATES, enhancePasswordInputs(), FLOW_KEYS, GREETINGS, GREETINGS_BY_ROLE, GUNUNG_LAMA (+27 more)
 
-### Community 10 - "URG"
-Cohesion: 0.13
-Nodes (19): atur(), aturan(), beranda(), dalam(), intip(), isiBaris(), isiT(), kpi() (+11 more)
+### Community 10 - "segarkan"
+Cohesion: 0.07
+Nodes (35): atur(), aturan(), beranda(), daftar(), dalam(), hapus(), intip(), isiBaris() (+27 more)
 
 ### Community 11 - "usaiF"
 Cohesion: 0.09
-Nodes (37): awan(), buangJ(), buangX(), copotX(), dambil(), dnaik(), formA(), formCfg() (+29 more)
+Nodes (39): awan(), buangJ(), buangX(), copotX(), dambil(), dnaik(), formA(), formCfg() (+31 more)
 
 ### Community 12 - "omong"
-Cohesion: 0.14
-Nodes (31): buatUlang(), bukaC(), bukaKartu(), centangX(), daftar(), dash(), hapus(), hapusF() (+23 more)
+Cohesion: 0.16
+Nodes (24): buatUlang(), centangX(), dash(), isiX(), jurnal(), kirimW(), klikX(), kpx() (+16 more)
 
-### Community 13 - "taskStatus"
-Cohesion: 0.43
-Nodes (7): missedCountsInReport(), reportTaskMark(), reportTimePassed(), taskProgress(), taskStatus(), taskStatusBadgeHTML(), taskStatusMark()
+### Community 13 - "init"
+Cohesion: 0.13
+Nodes (51): addDaysISO(), assigneeFields(), calTasksFor(), canViewItem(), carryOverUnfinished(), checkReminders(), closeDrawer(), closeEntityModal() (+43 more)
 
 ### Community 14 - "wfWireComments"
-Cohesion: 0.16
-Nodes (23): checkMentions(), cmtFit(), commentHTML(), drawBellPanel(), fileTagToken(), mentionHTML(), mentionPick(), mentionPopClose() (+15 more)
+Cohesion: 0.26
+Nodes (14): cmtFit(), commentHTML(), fileTagToken(), mentionHTML(), mentionPick(), mentionPopClose(), mentionPopKey(), mentionPopUpdate() (+6 more)
 
 ### Community 15 - "renderWorkflow"
-Cohesion: 0.13
-Nodes (21): canManageBoard(), closeEntityModal(), deleteFromEntityModal(), fmtFileSize(), renderWorkflow(), wfCanEdit(), wfCardEl(), wfCommentsOf() (+13 more)
+Cohesion: 0.15
+Nodes (21): canManageBoard(), marketOptions(), openCardModal(), orderButtonsHTML(), renderWorkflow(), wfCanEdit(), wfCardEl(), wfCardsOf() (+13 more)
 
 ### Community 17 - "ke"
-Cohesion: 0.15
-Nodes (22): alih(), bersama(), bukaBuku(), bukaDash(), bukaProject(), bukaWaktu(), dekat(), isiJalan() (+14 more)
+Cohesion: 0.14
+Nodes (24): alih(), bersama(), bukaBuku(), bukaDash(), bukaWaktu(), cekHari(), dariBawah(), dekat() (+16 more)
 
-### Community 18 - "isiJ"
-Cohesion: 0.40
-Nodes (6): gambarJ(), isiE(), isiJ(), isiR(), jurnal(), segarJ()
-
-### Community 19 - "openUploadForm"
+### Community 18 - "klikJ"
 Cohesion: 0.24
-Nodes (16): driveIdOf(), fileToBase64(), getStorages(), hasSharedStorage(), openUploadForm(), pickStorage(), storageCall(), storageQuotaOf() (+8 more)
+Nodes (10): bukaC(), bukaKartu(), bukaProject(), gambarJ(), isiE(), isiJ(), isiR(), klikJ() (+2 more)
+
+### Community 19 - "wfDrawFiles"
+Cohesion: 0.16
+Nodes (22): driveIdOf(), fileToBase64(), fmtFileSize(), fmtGB(), getStorages(), hasSharedStorage(), openUploadForm(), pickStorage() (+14 more)
 
 ### Community 20 - "bulk.js"
 Cohesion: 0.22
@@ -170,6 +171,10 @@ Nodes (11): bilang(), colek(), decide(), draw(), frame(), gaze(), idle(), lepas(
 ### Community 22 - "copyReport"
 Cohesion: 0.25
 Nodes (9): channelFor(), copyReport(), copyText(), mentorWa(), openDiscordChannel(), renderChannelSettings(), teamChannels(), updateCopyLabels() (+1 more)
+
+### Community 24 - "escapeHTML"
+Cohesion: 0.16
+Nodes (20): addMember(), addPasswordLog(), assignableUsers(), confirmInline(), escapeHTML(), ME_LABEL(), personHeader(), personSelectOptions() (+12 more)
 
 ### Community 25 - "i18n.js"
 Cohesion: 0.60
@@ -187,9 +192,13 @@ Nodes (3): applyChangeLocal(), reconcileInPlace(), replaceContents()
 Cohesion: 0.67
 Nodes (3): isDiscordLink(), normalizeWa(), saveChannels()
 
-### Community 32 - "segarkan"
+### Community 29 - "gunung.test.js"
 Cohesion: 0.13
-Nodes (18): cekHari(), dariBawah(), isiH(), isiMg(), isiTim(), isiW(), kirimW(), saring() (+10 more)
+Nodes (10): A, assert, b, c, ctx, fs, path, simpanan (+2 more)
+
+### Community 32 - "drawBellPanel"
+Cohesion: 0.26
+Nodes (12): checkMentions(), drawBellPanel(), isUserBusy(), mentionsForMe(), mentionStoreLoad(), mentionStoreSave(), osNotify(), renderBell() (+4 more)
 
 ### Community 33 - "libur.test.js"
 Cohesion: 0.18
@@ -208,22 +217,22 @@ Cohesion: 0.33
 Nodes (8): ambilLibur(), bacaLiburOnline(), hariLibur(), LIBUR_RESMI, liburDi(), liburOnline, rutinIkutLibur(), rutinJatuh()
 
 ## Knowledge Gaps
-- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `renderAll()` connect `init` to `brief.js`, `cozy.js`, `renderWeeklyTasks`, `getMarkets`, `escapeHTML`, `app.js`, `wfWireComments`, `renderWorkflow`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+- **Why does `renderAll()` connect `init` to `brief.js`, `cozy.js`, `renderWeeklyTasks`, `runSync`, `getMarkets`, `app.js`, `renderWorkflow`, `escapeHTML`, `drawBellPanel`?**
+  _High betweenness centrality (0.127) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `init()` (e.g. with `app.js` and `addMember()`) actually correct?**
   _`init()` has 20 INFERRED edges - model-reasoned connections that need verification._
 - **Should `brief.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06857483601669648 - nodes in this community are weakly interconnected._
 - **Why does `cvRefreshIfOpen()` connect `brief.js` to `init`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
 - **Should `workflow2.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10218579234972677 - nodes in this community are weakly interconnected._
 - **Why does `closeBrief()` connect `brief.js` to `cozy.js`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Should `cozy.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05109126984126984 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0523532522474881 - nodes in this community are weakly interconnected._

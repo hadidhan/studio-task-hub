@@ -25,6 +25,11 @@ const apply = (s) => {
   return json(r.rows);
 };
 const get = (coll, id) => run('appState')[coll].find((x) => x.id === id);
+// gunung pilihan market tetap ada setelah diubah lewat script
+run(`appState.markets[0].gunung = 'laut'`);
+apply({ market: [{ kode: 'etsy', nama: 'Etsy', link: 'https://www.etsy.com/' }] });
+assert.strictEqual(get('markets', 'etsy').gunung, 'laut');
+
 const errs = (s) => plan(s).errors.join('\n');
 
 // data baru + rujukan ke data yang dibuat di script yang sama, "timeline" = "task"
