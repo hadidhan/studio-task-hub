@@ -1506,7 +1506,7 @@ function generateRoutinesForDate(dateISO, silent = true) {
   let added = 0;
 
   appState.routineTemplates.forEach((tpl) => {
-    if (!tpl.active || !jadwalCocok(tpl.jadwal, dateISO)) return;
+    if (!tpl.active || !rutinJatuh(tpl.jadwal, dateISO)) return;
     if (!canViewItem(tpl)) return;
 
     const alreadyExists = appState.dailyTasks.some(
