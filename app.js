@@ -355,6 +355,31 @@ function migrateMarketData(state) {
   });
 }
 
+/* Jenis gunung target tiap market, digambar di cozy.js. 'Semua market' di data lama adalah isian bawaan formulir, bukan pilihan, jadi dianggap belum diatur */
+const AUTO_GUNUNG = ['berapi', 'terasering', 'gurun', 'danau', 'sakura', 'laut', 'malam']; // 'salju' khusus target tanpa market, kecuali dipilih sendiri
+const GUNUNG_LAMA = ['Etsy', 'VGen']; // market dengan nama ini sudah punya bentuk sendiri
+
+/** id market → jenis gunung. Yang belum diatur mendapat jenis yang paling sedikit dipakai */
+function petaGunung(markets) {
+  const peta = {}, pakai = {};
+  const beri = (m, j) => { peta[m.id] = j; pakai[j] = (pakai[j] || 0) + 1; };
+  const sisa = markets.filter((m) => ['salju', ...AUTO_GUNUNG, ...GUNUNG_LAMA].includes(m.gunung) ? beri(m, m.gunung) : true);
+  sisa.forEach((m) => {
+    const lama = GUNUNG_LAMA.find((j) => !pakai[j] && String(m.name || '').toLowerCase().includes(j.toLowerCase()));
+    beri(m, lama || AUTO_GUNUNG.reduce((a, j) => ((pakai[j] || 0) < (pakai[a] || 0) ? j : a)));
+  });
+  return peta;
+}
+
+/** Simpan pembagian otomatis ke data market, supaya tidak berubah saat market lain ditambah atau dihapus. Market hanya boleh ditulis Koordinator */
+function simpanGunung() {
+  if (!isKoordinator()) return false;
+  const markets = getMarkets(), peta = petaGunung(markets);
+  const baru = markets.filter((m) => m.gunung !== peta[m.id]);
+  baru.forEach((m) => { m.gunung = peta[m.id]; });
+  return baru.length > 0;
+}
+
 function getMarkets() {
   return (appState.markets || []).filter((m) => m.kind !== 'storage');
 }
@@ -615,6 +640,7 @@ function describeLastSync() {
 // Dipanggil setiap ada perubahan data (nama lama dipertahankan)
 async function syncToCloudIfConfigured() {
   reconcileKpiTasks();
+  if (!getSheetsUrl()) simpanGunung(); // dengan Sheets, dibagikan setelah data server ditarik
   saveLocalState();
   if (getSheetsUrl() && currentUser) setSyncStatus('✏️ Menyimpan…', 'saving');
   else if (currentUser) setSyncStatus(describeLastSync(), 'saved');
@@ -724,6 +750,7 @@ async function runSync({ quiet = true } = {}) {
       if (during.length) syncAgain = true;
       if (promoteScheduledTasks()) syncAgain = true;
       if (carryOverUnfinished()) syncAgain = true;
+      if (simpanGunung()) syncAgain = true;
       if (!quiet) showToast(firstSync ? 'Data diambil dari Google Sheets ☁️' : 'Tersinkron dengan Google Sheets ☁️');
       if (JSON.stringify(appState) !== before) safeRenderAfterSync();
       ok = true;
@@ -5639,6 +5666,7 @@ function enterApp() {
   setSyncStatus(describeLastSync(), 'saved');
   migrateLegacyNotes();
   promoteScheduledTasks();
+  if (!getSheetsUrl() && simpanGunung()) saveLocalState();
   if (!getSheetsUrl()) carryOverUnfinished(); // mode lokal; dengan Sheets, dijalankan setelah data server ditarik
   setSyncStatus(describeLastSync());
   document.getElementById('login-view').classList.add('hidden');
