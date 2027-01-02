@@ -1,42 +1,54 @@
-# Graph Report - studio-task-hub  (2026-12-29)
+# Graph Report - studio-task-hub  (2027-01-02)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 541 nodes · 2081 edges · 24 communities (20 shown, 4 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 63 edges (avg confidence: 0.85)
+- 878 nodes · 2912 edges · 36 communities (27 shown, 9 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 108 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `378183b9`
+- Built from commit: `6917eaac`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Kanvas brief
-- Inti aplikasi, login dan sinkronisasi
-- Workflow versi baru
-- Dasar app.js dan migrasi data
-- Kartu workflow, komentar dan mention
-- Tanggal, timeline dan kalender
-- Laporan dan pratinjau Discord
-- KPI dan task mingguan
-- Tampilan task harian
-- Market dan catatan harian
-- Penyimpanan dan unggah file
-- Chat
-- Salin laporan dan channel tim
-- Render ulang dan pengingat
-- Tautan antar kartu
-- Terjemahan
-- Statistik
-- Penerapan perubahan data
-- Modal hapus dan buka kartu
-- Pengaturan channel Discord dan WhatsApp
-- Kompresi gambar
-- Pilihan layanan order
-- Service worker
+- Community 0
+- Community 1
+- Community 2
+- Community 3
+- Community 4
+- Community 5
+- Community 6
+- Community 7
+- Community 8
+- Community 9
+- Community 10
+- Community 11
+- Community 12
+- Community 13
+- Community 14
+- Community 15
+- Community 16
+- Community 17
+- Community 18
+- Community 19
+- Community 20
+- Community 21
+- Community 22
+- Community 23
+- Community 24
+- Community 25
+- Community 26
+- Community 27
+- Community 28
+- Community 29
+- Community 30
+- Community 31
+- Community 32
+- Community 33
+- Community 34
 
 ## God Nodes (most connected - your core abstractions)
 1. `init()` - 94 edges
@@ -44,124 +56,152 @@
 3. `syncToCloudIfConfigured()` - 44 edges
 4. `cvRender()` - 40 edges
 5. `cvSave()` - 33 edges
-6. `showToast()` - 31 edges
+6. `showToast()` - 32 edges
 7. `cvPush()` - 30 edges
-8. `renderRoutinesAndSettings()` - 30 edges
-9. `renderWeeklyTasks()` - 28 edges
-10. `getMarkets()` - 27 edges
+8. `usaiF()` - 30 edges
+9. `renderRoutinesAndSettings()` - 30 edges
+10. `renderWeeklyTasks()` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `renderAll()` --indirect_call--> `cvRefreshIfOpen()`  [INFERRED]
   app.js → brief.js
-- `ensureUI()` --indirect_call--> `mentionPopClose()`  [INFERRED]
-  chat.js → app.js
 - `draw()` --indirect_call--> `wfPersonName()`  [INFERRED]
   workflow2.js → app.js
 - `wire()` --indirect_call--> `mentionPopClose()`  [INFERRED]
   workflow2.js → app.js
+- `targetL()` --indirect_call--> `targetVisible()`  [INFERRED]
+  cozy.js → app.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (24 total, 4 thin omitted)
+## Communities (36 total, 9 thin omitted)
 
-### Community 0 - "Kanvas brief"
+### Community 0 - "Community 0"
 Cohesion: 0.07
 Nodes (129): closeBrief(), CV_COLORS, CV_TEMPLATES, CV_TYPE_LABEL, cvAction(), cvAddFiles(), cvAddFromPalette(), cvAll() (+121 more)
 
-### Community 1 - "Inti aplikasi, login dan sinkronisasi"
+### Community 1 - "Community 1"
+Cohesion: 0.10
+Nodes (59): addCard(), alurOf(), bereskan(), briefChanged(), cardAct(), cardHTML(), catatAlur(), cfg() (+51 more)
+
+### Community 2 - "Community 2"
+Cohesion: 0.06
+Nodes (39): alurs(), anggota(), bacaW(), bagianD(), bukaBaris(), bukaKanvas(), bukaPil(), bukaTgl() (+31 more)
+
+### Community 3 - "Community 3"
+Cohesion: 0.11
+Nodes (53): addDaysISO(), calKpiDeadlines(), calTasksFor(), canEditItem(), canManageKpiTasks(), canViewItem(), carriedFromIds(), carryOverUnfinished() (+45 more)
+
+### Community 4 - "Community 4"
 Cohesion: 0.09
-Nodes (73): addMember(), addPasswordLog(), applyTheme(), callSheets(), categoryOptions(), changeMyPassword(), closeDrawer(), confirmInline() (+65 more)
+Nodes (47): addMember(), addPasswordLog(), autoGrow(), callSheets(), changeMyPassword(), confirmInline(), createDefaultState(), createEmptyState() (+39 more)
 
-### Community 2 - "Workflow versi baru"
-Cohesion: 0.13
-Nodes (47): cardHTML(), cfg(), cfgItem(), clientNames(), closeCard(), copyCanvas(), defaultMarketFor(), detailsOf() (+39 more)
-
-### Community 3 - "Dasar app.js dan migrasi data"
-Cohesion: 0.05
-Nodes (38): DEFAULT_ORDER_SERVICES, DEFAULT_REPORT_TEMPLATES, diffEntries(), enhancePasswordInputs(), FLOW_KEYS, fmtGB(), getDefaultMarket(), GREETINGS (+30 more)
-
-### Community 4 - "Kartu workflow, komentar dan mention"
+### Community 5 - "Community 5"
 Cohesion: 0.08
-Nodes (42): canManageBoard(), checkMentions(), cmtFit(), commentHTML(), drawBellPanel(), fileTagToken(), fmtFileSize(), mentionHTML() (+34 more)
+Nodes (43): allowedGreetings(), assignableUsers(), baseVars(), buildMarketBlock(), buildMarketReport(), canAccessMarket(), canEditMarket(), currentGreeting() (+35 more)
 
-### Community 5 - "Tanggal, timeline dan kalender"
-Cohesion: 0.14
-Nodes (28): addDaysISO(), assigneeFields(), calTasksFor(), canEditItem(), canViewItem(), carriedFromIds(), carryOverUnfinished(), fmtUIDate() (+20 more)
+### Community 6 - "Community 6"
+Cohesion: 0.13
+Nodes (42): assigneeFields(), canManageBoard(), categoryOptions(), escapeHTML(), generateRoutinesForDate(), marketOptions(), openCardModal(), openDailyModal() (+34 more)
 
-### Community 6 - "Laporan dan pratinjau Discord"
+### Community 7 - "Community 7"
+Cohesion: 0.10
+Nodes (42): beresRv(), buatUlang(), bukaRv(), cekDrive(), dariE(), formE(), formP(), gambarOrg() (+34 more)
+
+### Community 8 - "Community 8"
+Cohesion: 0.06
+Nodes (34): apply(), assert, before, cocok(), copies(), ctx, day(), errs() (+26 more)
+
+### Community 9 - "Community 9"
+Cohesion: 0.06
+Nodes (29): DEFAULT_ORDER_SERVICES, DEFAULT_REPORT_TEMPLATES, FLOW_KEYS, GREETINGS, GREETINGS_BY_ROLE, KPI_CATEGORIES, KPI_STATUS, kpiOpen (+21 more)
+
+### Community 10 - "Community 10"
+Cohesion: 0.08
+Nodes (33): atur(), aturan(), awan(), beranda(), daftar(), dalam(), hapus(), intip() (+25 more)
+
+### Community 11 - "Community 11"
+Cohesion: 0.11
+Nodes (30): buangJ(), buangX(), copotX(), dambil(), dnaik(), formA(), formCfg(), formF() (+22 more)
+
+### Community 12 - "Community 12"
+Cohesion: 0.11
+Nodes (30): dash(), dcek(), hariIniX(), isiD(), isiX(), izin(), jadwalX(), kirimD() (+22 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.13
+Nodes (28): applyVisibleOrder(), belongsTo(), buildDiscordReportText(), buildTaskReport(), buildTimelineReport(), byOrder(), daysBetweenISO(), fillTemplate() (+20 more)
+
+### Community 14 - "Community 14"
 Cohesion: 0.15
-Nodes (26): allowedGreetings(), assignableUsers(), baseVars(), buildDiscordReportText(), buildMarketBlock(), buildMarketReport(), buildOrderReport(), buildTaskReport() (+18 more)
+Nodes (24): checkMentions(), cmtFit(), commentHTML(), drawBellPanel(), fileTagToken(), mentionHTML(), mentionPick(), mentionPopClose() (+16 more)
 
-### Community 7 - "KPI dan task mingguan"
-Cohesion: 0.18
-Nodes (25): calKpiDeadlines(), canManageKpiTasks(), catInfo(), fmtDeadline(), incomeActual(), isKoordinator(), kpiRowEl(), kpiStats() (+17 more)
+### Community 15 - "Community 15"
+Cohesion: 0.12
+Nodes (23): applyTheme(), buildOrderReport(), closeDrawer(), closeEntityModal(), deleteFromEntityModal(), enhancePasswordInputs(), getReportTemplate(), hideReminder() (+15 more)
 
-### Community 8 - "Tampilan task harian"
+### Community 17 - "Community 17"
 Cohesion: 0.16
-Nodes (24): applyVisibleOrder(), belongsTo(), byOrder(), daysBetweenISO(), isCarried(), liveDaily(), markDailyDone(), missedCountsInReport() (+16 more)
+Nodes (18): alih(), bersama(), cekHari(), centangX(), dariBawah(), dekat(), isiJalan(), jejak() (+10 more)
 
-### Community 9 - "Market dan catatan harian"
-Cohesion: 0.14
-Nodes (21): autoGrow(), canEditMarket(), earnMonthBase(), emptyMarketData(), flowMonthFields(), formatMoney(), getMarketForDate(), getNotesForDate() (+13 more)
+### Community 18 - "Community 18"
+Cohesion: 0.15
+Nodes (19): bukaBuku(), bukaC(), bukaDash(), bukaKartu(), bukaProject(), bukaWaktu(), gambarJ(), isiE() (+11 more)
 
-### Community 10 - "Penyimpanan dan unggah file"
+### Community 19 - "Community 19"
 Cohesion: 0.22
-Nodes (19): driveIdOf(), fileToBase64(), getMarkets(), getStorages(), hasSharedStorage(), marketById(), openUploadForm(), pickStorage() (+11 more)
+Nodes (17): driveIdOf(), fileToBase64(), fmtFileSize(), getStorages(), hasSharedStorage(), openUploadForm(), pickStorage(), storageCall() (+9 more)
 
-### Community 11 - "Chat"
-Cohesion: 0.47
-Nodes (10): badge(), chatCheck(), closeChat(), dayLabel(), draw(), ensureUI(), fit(), markRead() (+2 more)
-
-### Community 12 - "Salin laporan dan channel tim"
+### Community 20 - "Community 20"
 Cohesion: 0.22
-Nodes (10): canAccessMarket(), channelFor(), copyReport(), copyText(), mentorWa(), openDiscordChannel(), renderChannelSettings(), teamChannels() (+2 more)
+Nodes (13): apply(), check(), clearResult(), defaultsFor(), drawResult(), dropTask(), findTask(), parseScript() (+5 more)
 
-### Community 13 - "Render ulang dan pengingat"
-Cohesion: 0.29
-Nodes (7): checkReminders(), isUserBusy(), remindersEnabled(), renderAll(), renderReminderSettings(), safeRenderAfterSync(), showReminder()
+### Community 21 - "Community 21"
+Cohesion: 0.22
+Nodes (11): bilang(), colek(), decide(), draw(), frame(), gaze(), idle(), lepas() (+3 more)
 
-### Community 14 - "Tautan antar kartu"
+### Community 22 - "Community 22"
+Cohesion: 0.25
+Nodes (9): channelFor(), copyReport(), copyText(), mentorWa(), openDiscordChannel(), renderChannelSettings(), teamChannels(), updateCopyLabels() (+1 more)
+
+### Community 24 - "Community 24"
 Cohesion: 0.47
 Nodes (5): wfLinkCards(), wfLinkInfo(), wfLinkItemHTML(), wfLinkSearch(), wfLinkWire()
 
-### Community 15 - "Terjemahan"
+### Community 25 - "Community 25"
 Cohesion: 0.60
 Nodes (4): tr(), translateEl(), translateText(), walk()
 
-### Community 16 - "Statistik"
+### Community 26 - "Community 26"
 Cohesion: 0.70
 Nodes (4): chart(), collect(), draw(), open()
 
-### Community 17 - "Penerapan perubahan data"
+### Community 27 - "Community 27"
 Cohesion: 0.67
 Nodes (3): applyChangeLocal(), reconcileInPlace(), replaceContents()
 
-### Community 18 - "Modal hapus dan buka kartu"
-Cohesion: 0.67
-Nodes (3): closeEntityModal(), deleteFromEntityModal(), wfOpenCardById()
-
-### Community 19 - "Pengaturan channel Discord dan WhatsApp"
+### Community 28 - "Community 28"
 Cohesion: 0.67
 Nodes (3): isDiscordLink(), normalizeWa(), saveChannels()
 
 ## Knowledge Gaps
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `renderAll()` connect `Render ulang dan pengingat` to `Kanvas brief`, `Inti aplikasi, login dan sinkronisasi`, `Dasar app.js dan migrasi data`, `Kartu workflow, komentar dan mention`, `Tanggal, timeline dan kalender`, `KPI dan task mingguan`, `Market dan catatan harian`?**
-  _High betweenness centrality (0.354) - this node is a cross-community bridge._
-- **Are the 19 inferred relationships involving `init()` (e.g. with `addMember()` and `changeMyPassword()`) actually correct?**
-  _`init()` has 19 INFERRED edges - model-reasoned connections that need verification._
-- **Should `Kanvas brief` be split into smaller, more focused modules?**
+- **Why does `renderAll()` connect `Community 3` to `Community 0`, `Community 2`, `Community 4`, `Community 5`, `Community 6`, `Community 9`, `Community 14`, `Community 15`?**
+  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+- **Are the 20 inferred relationships involving `init()` (e.g. with `app.js` and `addMember()`) actually correct?**
+  _`init()` has 20 INFERRED edges - model-reasoned connections that need verification._
+- **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.06857483601669648 - nodes in this community are weakly interconnected._
-- **Why does `cvRefreshIfOpen()` connect `Kanvas brief` to `Render ulang dan pengingat`?**
-  _High betweenness centrality (0.352) - this node is a cross-community bridge._
-- **Should `Inti aplikasi, login dan sinkronisasi` be split into smaller, more focused modules?**
-  _Cohesion score 0.09322678843226788 - nodes in this community are weakly interconnected._
-- **Why does `wfPersonName()` connect `Kartu workflow, komentar dan mention` to `Workflow versi baru`, `Dasar app.js dan migrasi data`, `Tanggal, timeline dan kalender`?**
+- **Why does `cvRefreshIfOpen()` connect `Community 0` to `Community 3`?**
   _High betweenness centrality (0.107) - this node is a cross-community bridge._
-- **Should `Workflow versi baru` be split into smaller, more focused modules?**
-  _Cohesion score 0.13180272108843538 - nodes in this community are weakly interconnected._
+- **Should `Community 1` be split into smaller, more focused modules?**
+  _Cohesion score 0.10218579234972677 - nodes in this community are weakly interconnected._
+- **Why does `closeBrief()` connect `Community 0` to `Community 2`?**
+  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.058001397624039136 - nodes in this community are weakly interconnected._

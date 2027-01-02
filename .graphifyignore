@@ -1,0 +1,4 @@
+# beta/ dibuat otomatis oleh tools/build_beta.py, isinya sama dengan file utama
+beta/
+# data satu baris, bukan kode
+luxia-data.js
