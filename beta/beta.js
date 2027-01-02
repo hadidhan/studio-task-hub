@@ -21,7 +21,7 @@
   window.fetch = (u, o) => (/^https:\/\/script\.google\.com\//.test(String((u && u.url) || u)) && String((u && u.url) || u).split('?')[0] !== getSheetsUrl()
     ? Promise.reject(new Error('Penyimpanan file dimatikan di versi beta, supaya Drive tim tidak tersentuh.')) : fetchAsli(u, o));
   // Belum ada database beta: isi data contoh sekali, lalu masuk lewat halaman login
-  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy';
+  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy-2';
   const hari = (n) => { const d = new Date(Date.now() - 6 * 36e5); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
   const lalu = (n) => Date.now() - n * 864e5;
   function contoh() {
@@ -53,7 +53,16 @@
         kartu('c4', 'Kaito', 'vgen', 'vtuber', 'Rigging biasa', 'ilustrator', 20, 5, 'queue', 'sketsa', 0, 'Brief diterima'),
         kartu('c5', 'Mika', 'etsy', 'ilustrasi', '', 'ilustrator', 14, 1, 'wip', 'lineart', 45, 'Lineart berjalan'),
         kartu('c6', 'Sena', 'etsy', 'emote', '', 'admin', -3, 4, 'done', 'finishing', 100, 'File akhir dikirim'),
+        { ...kartu('c7', 'Hana', 'vgen', 'ilustrasi', '', 'ilustrator', 2, 0, 'wip', 'lineart', 55, 'Lineart dikirim ke client'), prio: true, contact: 'Discord: hana', workers: ['ilustrator', 'koordinator'],
+          revisions: [{ id: 'cth_r1', text: 'Poni sedikit lebih pendek @ilustrator', files: [], at: lalu(0.1), by: 'admin', done: false, mentions: ['ilustrator'] }] },
       ],
+      wfComments: [
+        { id: 'cth_m1', cardId: 'cth_c7', by: 'ilustrator', at: lalu(1.1), text: 'Sketsa sudah disetujui client @admin', mentions: ['admin'] },
+        { id: 'cth_m2', cardId: 'cth_c7', by: 'admin', at: lalu(0.3), text: 'Bagus. Lanjut lineart dulu ya.', mentions: [] },
+        { id: 'cth_m3', cardId: 'cth_c7', by: 'ilustrator', at: lalu(0.05), text: 'Minta cek warnanya sebelum finishing @koordinator', mentions: ['koordinator'] },
+      ],
+      wfFiles: [{ id: 'cth_f1', cardId: 'cth_c7', by: 'ilustrator', at: lalu(0.2), name: 'lineart hana.png', url: '', kind: 'link',
+        src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><path fill="#f3e3d3" d="M0 0h400v300H0z"/><g fill="none" stroke="#3a3350" stroke-width="5" stroke-linecap="round"><path d="M130 150q0-90 70-90t70 90q0 80-70 80t-70-80Z"/><path d="M130 150q50-10 70-60 20 50 70 60M172 165v12M228 165v12M185 200q15 10 30 0"/></g></svg>') }],
     };
   }
   const tambah = (state) => {
@@ -65,7 +74,12 @@
     try { lama = JSON.parse(betaStorage.getItem(STORE)); } catch (e) {}
     if (!lama) document.addEventListener('DOMContentLoaded', () => { const asli = window.createDefaultState; window.createDefaultState = async () => tambah(await asli()); });
     else if (!betaStorage.getItem(CONTOH)) real.setItem(PRE + STORE, JSON.stringify(tambah(lama)));
-    if (!betaStorage.getItem(CONTOH)) { betaStorage.removeItem(SESSION); betaStorage.setItem(CONTOH, '1'); }
+    if (!betaStorage.getItem(CONTOH)) {
+      if (!betaStorage.getItem('contoh-cozy')) betaStorage.removeItem(SESSION);
+      betaStorage.setItem(CONTOH, '1');
+      // Tanpa catatan lonceng, sebutan contoh dianggap sudah dibaca
+      ['koordinator', 'admin', 'ilustrator'].forEach((i) => { const k = 'studio_task_hub_mentions_v1_' + i; if (!betaStorage.getItem(k)) betaStorage.setItem(k, '{"read":[],"notified":[]}'); });
+    }
   }
   // Data contoh tidak punya anggota tim yang asli: nama di script Input Massal dibuatkan anggota contoh sebelum diperiksa
   document.addEventListener('click', (e) => {
