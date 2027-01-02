@@ -979,6 +979,8 @@ function promoteScheduledTasks() {
         scheduledFor: w.scheduledDate,
         ...(linked ? { kpiId: w.kpiId, kpiTaskId: w.id } : {}),
         ...(w.wfCardId ? { wfCardId: w.wfCardId } : {}),
+        ...(taskProgress(w) ? { progress: w.progress } : {}), // task yang ditunda membawa progres dan catatannya
+        ...(w.notes ? { notes: w.notes } : {}),
         ...(w.jurnal ? { jurnal: w.jurnal } : {}), // dari rencana di Jurnal studio
       });
     }
