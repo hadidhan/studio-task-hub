@@ -26,9 +26,10 @@ html = sub1(r'(<body[^>]*>)', lambda m: m[1] + f'''
 </div>''', html)
 html = sub1(r'<script src="config\.js', f'<script src="beta.js?v={stamp}"></script>\n  <script src="config.js', html)
 (out / 'index.html').write_text(html)
-shutil.copy(repo / 'styles.css', out / 'styles.css')
+for css in ('styles.css', 'cozy.css'):
+    shutil.copy(repo / css, out / css)
 
-for name in re.findall(r'<script src="([\w.]+)\?', html):
+for name in re.findall(r'<script src="([\w.-]+)\?', html):
     if name == 'beta.js':
         continue
     js = re.sub(r'(?<![\w.])(window\.)?localStorage\b', 'betaStorage', (repo / name).read_text())
@@ -56,9 +57,56 @@ for name in re.findall(r'<script src="([\w.]+)\?', html):
     },
   };
   if (betaStorage.getItem('studio-ui-lang') === null) betaStorage.setItem('studio-ui-lang', 'id');
-  // Belum ada database beta: langsung masuk sebagai Koordinator dengan data contoh
-  if (!betaStorage.getItem(DB) && !/[?&]db=/.test(location.search) && betaStorage.getItem(SESSION) === null) {
-    betaStorage.setItem(SESSION, JSON.stringify({ id: 'koordinator', name: 'Koordinator', role: 'koordinator', hash: 'beta' }));
+  // Spreadsheet salinan masih memuat alamat Drive tim, jadi beta hanya boleh menghubungi database-nya sendiri
+  const fetchAsli = window.fetch.bind(window);
+  window.fetch = (u, o) => (/^https:\/\/script\.google\.com\//.test(String((u && u.url) || u)) && String((u && u.url) || u).split('?')[0] !== getSheetsUrl()
+    ? Promise.reject(new Error('Penyimpanan file dimatikan di versi beta, supaya Drive tim tidak tersentuh.')) : fetchAsli(u, o));
+  // Belum ada database beta: isi data contoh sekali, lalu masuk lewat halaman login
+  const STORE = 'studio_task_hub_state_v1', CONTOH = 'contoh-cozy';
+  const hari = (n) => { const d = new Date(Date.now() - 6 * 36e5); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+  const lalu = (n) => Date.now() - n * 864e5;
+  function contoh() {
+    const kartu = (id, title, marketId, service, subtype, worker, due, diam, status, stage, progress, text) => ({
+      id: 'cth_' + id, title, marketId, service, subtype, scopes: ['Half body'], desc: 'Contoh catatan client.', due: due === null ? '' : hari(due), pic: 'admin', workers: [worker],
+      status, stage, progress, createdAt: lalu(diam + 6), lastAct: lalu(diam), lastActBy: worker, log: [{ at: lalu(diam), by: worker, text }],
+    });
+    const task = (id, title, assignee, date, more) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, date, kpiId: '', done: false, isRoutine: false, ...more });
+    const langkah = (id, title, assignee, kpiId, done) => ({ id: 'cth_' + id, title, desc: '', role: assignee, assignee, kpiId, scheduledDate: '', done, ...(done ? { doneAt: hari(-1) } : {}) });
+    return {
+      targets: [{ id: 'cth_t1', title: 'Pemasukan Etsy $800', category: 'finansial', marketId: 'etsy', kind: 'income', amount: 800, month: hari(0).slice(0, 7), desc: '' }],
+      kpis: [
+        { v: 2, id: 'cth_k1', title: '8 listing baru di Etsy', desc: '', targetId: 'cth_t1', category: 'finansial', marketId: 'etsy', pic: 'admin', deadline: hari(5) },
+        { v: 2, id: 'cth_k2', title: 'Lineart selesai 3 hari sebelum deadline', desc: '', targetId: '', category: 'produksi', marketId: '', pic: 'ilustrator', deadline: hari(8) },
+        { v: 2, id: 'cth_k3', title: 'Cek progres tim tiap minggu', desc: '', targetId: '', category: 'produksi', marketId: '', pic: 'koordinator', deadline: hari(10) },
+      ],
+      weeklyTasks: [
+        langkah('w1', 'Buat 2 listing baru', 'admin', 'cth_k1', false), langkah('w2', 'Riset kata kunci listing', 'admin', 'cth_k1', true),
+        langkah('w3', 'Lineart Mika', 'ilustrator', 'cth_k2', false), langkah('w4', 'Rapikan jadwal produksi', 'koordinator', 'cth_k3', false),
+      ],
+      dailyTasks: [
+        task('d1', 'Review sketsa emote', 'koordinator', hari(-1), { progress: 50 }), task('d2', 'Update harga paket di Etsy', 'admin', hari(-1)),
+        task('d3', 'Revisi rambut Luma', 'ilustrator', hari(-1), { progress: 60, wfCardId: 'cth_c1' }), task('d4', 'Sketsa Kaito', 'ilustrator', hari(0)),
+      ],
+      wfCards: [
+        kartu('c1', 'Luma', 'vgen', 'ilustrasi', '', 'ilustrator', -1, 1, 'wip', 'lineart', 60, 'Lineart selesai'),
+        kartu('c2', 'Nara', 'etsy', 'vtuber', 'Art only (no rigging)', 'ilustrator', 3, 1, 'wip', 'sketsa', 35, 'Sketsa disetujui client'),
+        kartu('c3', 'Yori', 'etsy', 'emote', '', 'admin', 4, 0, 'wip', 'finishing', 85, '5 dari 6 emote selesai'),
+        kartu('c4', 'Kaito', 'vgen', 'vtuber', 'Rigging biasa', 'ilustrator', 20, 5, 'queue', 'sketsa', 0, 'Brief diterima'),
+        kartu('c5', 'Mika', 'etsy', 'ilustrasi', '', 'ilustrator', 14, 1, 'wip', 'lineart', 45, 'Lineart berjalan'),
+        kartu('c6', 'Sena', 'etsy', 'emote', '', 'admin', -3, 4, 'done', 'finishing', 100, 'File akhir dikirim'),
+      ],
+    };
+  }
+  const tambah = (state) => {
+    Object.entries(contoh()).forEach(([k, l]) => { const a = (state[k] = state[k] || []); l.forEach((x) => { if (!a.some((y) => y.id === x.id)) a.push(x); }); });
+    return state;
+  };
+  if (!betaStorage.getItem(DB) && !/[?&]db=/.test(location.search)) {
+    let lama = null;
+    try { lama = JSON.parse(betaStorage.getItem(STORE)); } catch (e) {}
+    if (!lama) document.addEventListener('DOMContentLoaded', () => { const asli = window.createDefaultState; window.createDefaultState = async () => tambah(await asli()); });
+    else if (!betaStorage.getItem(CONTOH)) real.setItem(PRE + STORE, JSON.stringify(tambah(lama)));
+    if (!betaStorage.getItem(CONTOH)) { betaStorage.removeItem(SESSION); betaStorage.setItem(CONTOH, '1'); }
   }
   // Data contoh tidak punya anggota tim yang asli: nama di script Input Massal dibuatkan anggota contoh sebelum diperiksa
   document.addEventListener('click', (e) => {

@@ -74,7 +74,7 @@ Perubahan baru dicoba di beta dulu, baru masuk ke aplikasi yang dipakai tim.
 2. `python3 tools/build_beta.py <folder>` membuat versi beta. Hasilnya disimpan di folder `beta/` pada branch `main`, sehingga tampil di `<alamat aplikasi>/beta/`. File aplikasi asli di `main` tidak disentuh.
 3. Setelah disetujui, branch `beta` digabung ke `main`.
 
-Beta menyimpan datanya sendiri di browser. Untuk data bersama antar tester, sambungkan beta ke Google Spreadsheet khusus beta (cara di bagian 3), **jangan** ke spreadsheet tim.
+Beta menyimpan datanya sendiri di browser dan dimulai dengan data contoh. Unggah file dimatikan di beta, supaya Drive tim tidak tersentuh. Untuk data bersama antar tester, sambungkan beta ke Google Spreadsheet khusus beta (cara di bagian 3), **jangan** ke spreadsheet tim.
 
 ---
 

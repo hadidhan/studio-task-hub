@@ -1058,6 +1058,7 @@
     const s = stat(c);
     return { done: s === 'done', label: s === 'new' ? 'Baru' : s === 'queue' ? 'Antrian' : s === 'wip' ? stageTitle(c) : 'Selesai', due: c.due || '' };
   };
+  window.wfInfo = { stat, stageTitle, lastAct, missing, svcOf, thumb: (c, sz) => imgSrc(thumbFile(c), sz) }; // dibaca tampilan cozy
   window.renderWorkflow = renderWf2;
   window.openCardModal = function (existing, tab) { openCard(existing || null, tab); };
   window.openStageModal = function () { showToast('Tahap diatur di ⚙ Pengaturan'); };
